@@ -1,0 +1,19 @@
+name: Spike report
+description: Result of a Phase 0 verification spike (S-1 … S-6)
+labels: [spike]
+body:
+  - type: input
+    id: id
+    attributes: { label: Spike ID, placeholder: "S-1" }
+    validations: { required: true }
+  - type: textarea
+    id: evidence
+    attributes: { label: Evidence, description: "Package identity, license, versions tried, maintenance signals, local Windows build result, API checks, measurements" }
+    validations: { required: true }
+  - type: dropdown
+    id: outcome
+    attributes: { label: Outcome, options: ["Pass", "Pass with conditions", "Fail — IO decision required"] }
+    validations: { required: true }
+  - type: textarea
+    id: followup
+    attributes: { label: ADR / TECH_STACK updates required }

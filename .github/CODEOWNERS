@@ -1,0 +1,44 @@
+# Two developers only. Dev A also holds the Integration Owner (IO) responsibility; there is no third person.
+# Replace @rudraa-xd / @VASU-2008 with the real GitHub handles during P0-02.
+# Each path lists its primary owner first and the OTHER developer second, so the other developer can satisfy
+# "Require review from Code Owners" (authors cannot approve their own PR). See docs/COLLABORATION.md §1 and §3.
+*                                   @rudraa-xd @VASU-2008
+/docs/                              @rudraa-xd @VASU-2008
+/docs/DATABASE.md                   @rudraa-xd @VASU-2008
+/docs/SCHEMA.md                     @rudraa-xd @VASU-2008
+/docs/BACKUP_FORMAT.md              @rudraa-xd @VASU-2008
+/docs/BACKUP_RESTORE.md             @rudraa-xd @VASU-2008
+/docs/SECURITY.md                   @rudraa-xd @VASU-2008
+/android-config/                    @rudraa-xd @VASU-2008
+/tests/fixtures/                    @rudraa-xd @VASU-2008
+/src/core/contracts/                @rudraa-xd @VASU-2008
+/src/core/db/                       @rudraa-xd @VASU-2008
+/src/core/time/                     @rudraa-xd @VASU-2008
+/src/core/ids/                      @rudraa-xd @VASU-2008
+/src/core/result/                   @rudraa-xd @VASU-2008
+/src/core/preferences/              @rudraa-xd @VASU-2008
+/src/core/logger/                   @rudraa-xd @VASU-2008
+/src/features/tasks/data/           @rudraa-xd @VASU-2008
+/src/features/habits/data/          @rudraa-xd @VASU-2008
+/src/features/notes/data/           @rudraa-xd @VASU-2008
+/src/features/planner/data/         @rudraa-xd @VASU-2008
+/src/features/stats/data/           @rudraa-xd @VASU-2008
+/src/features/backup/engine/        @rudraa-xd @VASU-2008
+/package.json                       @rudraa-xd @VASU-2008
+/package-lock.json                  @rudraa-xd @VASU-2008
+/app.config.ts                      @rudraa-xd @VASU-2008
+/scripts/                           @rudraa-xd @VASU-2008
+/.github/                           @rudraa-xd @VASU-2008
+/docs/DESIGN.md                     @VASU-2008 @rudraa-xd
+/assets/                            @VASU-2008 @rudraa-xd
+/src/app/                           @VASU-2008 @rudraa-xd
+/src/design-system/                 @VASU-2008 @rudraa-xd
+/src/features/tasks/ui/             @VASU-2008 @rudraa-xd
+/src/features/habits/ui/            @VASU-2008 @rudraa-xd
+/src/features/notes/ui/             @VASU-2008 @rudraa-xd
+/src/features/planner/ui/           @VASU-2008 @rudraa-xd
+/src/features/stats/ui/             @VASU-2008 @rudraa-xd
+/src/features/dashboard/ui/         @VASU-2008 @rudraa-xd
+/src/features/settings/ui/          @VASU-2008 @rudraa-xd
+/src/features/backup/platform/      @VASU-2008 @rudraa-xd
+/src/features/backup/ui/            @VASU-2008 @rudraa-xd

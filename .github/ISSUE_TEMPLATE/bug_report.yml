@@ -1,0 +1,25 @@
+name: Bug report
+description: Something is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "Expected vs actual. Do NOT paste note content, passphrases, backup files or logs containing user data." }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce }
+    validations: { required: true }
+  - type: input
+    id: env
+    attributes: { label: Environment, description: "Emulator/device, Android version, app commit, build type (debug/release)" }
+  - type: dropdown
+    id: severity
+    attributes: { label: Severity, options: ["P0 data loss / security", "P1 core flow broken", "P2 minor", "P3 cosmetic"] }
+  - type: checkboxes
+    id: data
+    attributes:
+      label: Data impact
+      options:
+        - label: Involves backup/restore, encryption or the database
+        - label: Involves dates, recurrence or statistics

@@ -1,0 +1,26 @@
+name: Feature or task
+description: Propose a feature or a scoped task
+labels: [enhancement]
+body:
+  - type: input
+    id: phase
+    attributes: { label: Phase and TASKS.md ID, placeholder: "e.g. Phase 2 / P2-05" }
+  - type: textarea
+    id: goal
+    attributes: { label: Goal and PRD requirement (FR-n) }
+    validations: { required: true }
+  - type: textarea
+    id: scope
+    attributes: { label: Acceptance criteria, description: "Copy from ROADMAP.md and refine" }
+    validations: { required: true }
+  - type: dropdown
+    id: owner
+    attributes: { label: Owner, options: ["Dev A", "Dev B"] }
+  - type: checkboxes
+    id: guard
+    attributes:
+      label: Scope guard
+      options:
+        - label: Does not add network access, accounts, or backend
+        - label: Does not need a new dependency (or one is proposed below)
+        - label: Not a speculative feature outside the current phase

@@ -1,0 +1,27 @@
+name: Contract or schema change
+description: Propose a change to API-CONTRACTS.md, src/core/contracts, DATABASE.md/SCHEMA.md, backup format or an ADR
+labels: [contract]
+body:
+  - type: input
+    id: ref
+    attributes: { label: Affected contract / table / ADR, placeholder: "e.g. C-4 HabitService, ADR-012" }
+    validations: { required: true }
+  - type: textarea
+    id: why
+    attributes: { label: Reason and alternatives considered }
+    validations: { required: true }
+  - type: textarea
+    id: change
+    attributes: { label: Exact proposed change (types/signatures/DDL) }
+    validations: { required: true }
+  - type: textarea
+    id: impact
+    attributes: { label: Impact on Dev A, Dev B, backup registry/serializers, fixtures, migrations }
+    validations: { required: true }
+  - type: checkboxes
+    id: process
+    attributes:
+      label: Process
+      options:
+        - label: The other developer reviews and approves before merge (API-CONTRACTS.md C-13, COLLABORATION.md §1)
+        - label: Revision bump and CHANGELOG entry planned
