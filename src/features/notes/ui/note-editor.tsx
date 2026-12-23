@@ -110,6 +110,7 @@ export function NoteEditor({ id, folderId }: { id?: string; folderId?: string })
             placeholderTextColor={colors.textMuted}
             selectionColor={colors.primary}
             multiline
+            maxLength={200000}
             autoFocus={!id}
             value={draft.body}
             onChangeText={(body) => {

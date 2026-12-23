@@ -20,7 +20,10 @@ const toDate = (d: LocalDate): Date => {
   date.setFullYear(y, m - 1, day);
   return date;
 };
-const fromDate = (d: Date): LocalDate => format(d, 'yyyy-MM-dd');
+const pad = (n: number, width: number) => String(n).padStart(width, '0');
+/** By hand because history queries call it thousands of times and `format` is slow on Hermes. */
+const fromDate = (d: Date): LocalDate =>
+  `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1, 2)}-${pad(d.getDate(), 2)}`;
 
 const START_INDEX: Record<WeekStart, number> = { mon: 0, sat: 5, sun: 6 };
 
@@ -38,7 +41,11 @@ export const isScheduled = (mask: number, d: LocalDate): boolean => (mask & (1 <
 
 export function eachDay(from: LocalDate, to: LocalDate): LocalDate[] {
   const out: LocalDate[] = [];
-  for (let d = from; d <= to; d = addDays(d, 1)) out.push(d);
+  const cursor = toDate(from);
+  for (let d = from; d <= to; d = fromDate(cursor)) {
+    out.push(d);
+    cursor.setDate(cursor.getDate() + 1);
+  }
   return out;
 }
 

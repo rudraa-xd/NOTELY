@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import { join } from 'node:path';
+import { addDays } from '@/core/time';
 import { code, value } from '@/core/db/testing/fixture';
 import { createDevice, dump, PASSPHRASE } from '../testing/harness';
 import { createReferenceCrypto } from '../testing/node-ports';
@@ -53,7 +54,7 @@ test('damaged copies of the fixture are refused', async () => {
 });
 
 /** Set NOTELY_LARGE_OUT to keep the file, for example to restore it on a phone. */
-test('B-03 a backup with 5,000 notes and many chunks round-trips', async () => {
+test('B-03 5,000 notes, 50,000 check-ins and a note of 200,000 characters round-trip', async () => {
   const a = createDevice(await createReferenceCrypto());
   devices.push(a);
   const from = await a.launch();
@@ -71,6 +72,20 @@ test('B-03 a backup with 5,000 notes and many chunks round-trips', async () => {
     );
   }
   conn.exec('COMMIT');
+  await value(f.notes.create({ title: 'Longest', body: 'long text '.repeat(20_000) }));
+  for (let h = 0; h < 20; h++) {
+    const habit = await value(
+      f.habits.create({ name: `Habit ${h}`, weekdays: 127, startDate: '2019-05-06' }),
+    );
+    conn.exec('BEGIN');
+    for (let d = 0; d < 2500; d++)
+      conn.run('INSERT INTO habit_checkins (habit_id, local_date, checked_at) VALUES (?, ?, ?)', [
+        habit.id,
+        addDays('2019-05-06', d),
+        1000 + d,
+      ]);
+    conn.exec('COMMIT');
+  }
   const made = await value(from.service.createBackup({ passphrase: PASSPHRASE }));
   expect(fs.statSync(made.cachePath).size).toBeGreaterThan(5 * 1024 * 1024);
   if (process.env.NOTELY_LARGE_OUT) fs.copyFileSync(made.cachePath, process.env.NOTELY_LARGE_OUT);
@@ -78,5 +93,6 @@ test('B-03 a backup with 5,000 notes and many chunks round-trips', async () => {
   const { app, cachePath } = await open(fs.readFileSync(made.cachePath));
   const staged = await value(app.service.stageRestore({ cachePath, passphrase: PASSPHRASE }));
   await value(app.service.activateRestore({ planId: staged.planId }));
-  expect(dump(app.conn()).notes).toEqual(dump(conn).notes);
+  expect(made.summary.rowCounts).toMatchObject({ notes: 5001, habit_checkins: 50_000 });
+  expect(dump(app.conn())).toEqual(dump(conn));
 }, 60_000);

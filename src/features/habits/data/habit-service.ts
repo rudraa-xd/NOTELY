@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, inArray, lte } from 'drizzle-orm';
+import { and, asc, eq, gt, gte, inArray, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   DateRangeSchema,
@@ -15,7 +15,7 @@ import { habitCheckins, habits, habitScheduleVersions } from '@/core/db/schema';
 import type { ServiceContext } from '@/core/db/service-context';
 import { attempt, CodedError, parse } from '@/core/result';
 import { computeStreaks, type HabitDayState } from '@/core/streaks';
-import { eachDay, isScheduled } from '@/core/time';
+import { eachDay, weekdayIndex } from '@/core/time';
 
 const name = z.string().trim().min(1).max(80);
 const description = z.string().max(2_000).nullable().exactOptional();
@@ -28,10 +28,15 @@ const HabitInputSchema = z.strictObject({
 const HabitPatchSchema = z.strictObject({ name: name.exactOptional(), description });
 
 /** `versions` must be ascending by effectiveFrom. */
-function scheduledOn(h: Habit, versions: readonly HabitScheduleVersion[], d: LocalDate): boolean {
+function scheduledOn(
+  h: Habit,
+  versions: readonly HabitScheduleVersion[],
+  d: LocalDate,
+  weekday: number,
+): boolean {
   if (d < h.startDate || (h.archivedOn !== null && d >= h.archivedOn)) return false;
   const inForce = versions.findLast((v) => v.effectiveFrom <= d);
-  return inForce !== undefined && isScheduled(inForce.weekdays, d);
+  return inForce !== undefined && (inForce.weekdays & (1 << weekday)) !== 0;
 }
 
 export function createHabitService({ conn, orm, time, newId }: ServiceContext): HabitService {
@@ -55,6 +60,19 @@ export function createHabitService({ conn, orm, time, newId }: ServiceContext): 
     return m;
   }
 
+  let calendar: { date: LocalDate; weekday: number }[] = [];
+  /** Covers at least first..to. Kept between calls because date arithmetic dominates long histories. */
+  function calendarFor(first: LocalDate, to: LocalDate) {
+    const known = calendar[0]?.date;
+    const last = calendar.at(-1)?.date;
+    if (known === undefined || last === undefined || first < known || to > last)
+      calendar = eachDay(
+        known !== undefined && known < first ? known : first,
+        last !== undefined && last > to ? last : to,
+      ).map((date) => ({ date, weekday: weekdayIndex(date) }));
+    return calendar;
+  }
+
   function loadDays(
     list: readonly Habit[],
     from: LocalDate | null,
@@ -70,9 +88,13 @@ export function createHabitService({ conn, orm, time, newId }: ServiceContext): 
         .orderBy(asc(habitScheduleVersions.effectiveFrom))
         .all(),
     );
-    const checkins = groupBy(
+    // One packed row per habit: years of check-ins are slow to carry out of SQLite row by row.
+    const checkins = new Map(
       orm
-        .select()
+        .select({
+          habitId: habitCheckins.habitId,
+          dates: sql<string>`group_concat(${habitCheckins.localDate})`,
+        })
         .from(habitCheckins)
         .where(
           and(
@@ -81,18 +103,25 @@ export function createHabitService({ conn, orm, time, newId }: ServiceContext): 
             lte(habitCheckins.localDate, to),
           ),
         )
-        .all(),
+        .groupBy(habitCheckins.habitId)
+        .all()
+        .map((r) => [r.habitId, r.dates.split(',')]),
     );
+    const first = from ?? list.reduce((min, h) => (h.startDate < min ? h.startDate : min), to);
+    const days = calendarFor(first, to);
     return new Map(
       list.map((h) => {
-        const checked = new Set(checkins.get(h.id)?.map((c) => c.localDate));
+        const checked = new Set(checkins.get(h.id));
         const v = versions.get(h.id) ?? [];
-        const days = eachDay(from ?? h.startDate, to).map((date) => ({
-          date,
-          scheduled: scheduledOn(h, v, date),
-          checked: checked.has(date),
-        }));
-        return [h.id, days];
+        const start = from ?? h.startDate;
+        const states = days
+          .filter((d) => d.date >= start && d.date <= to)
+          .map(({ date, weekday }) => ({
+            date,
+            scheduled: scheduledOn(h, v, date, weekday),
+            checked: checked.has(date),
+          }));
+        return [h.id, states];
       }),
     );
   }

@@ -1,4 +1,4 @@
-import { and, count, gte, lte } from 'drizzle-orm';
+import { and, asc, count, gte, lte } from 'drizzle-orm';
 import {
   DateRangeSchema,
   IdSchema,
@@ -10,14 +10,14 @@ import {
   type Result,
   type StatsService,
 } from '@/core/contracts';
-import { habitCheckins, plannerCompletions, tasks } from '@/core/db/schema';
+import { habitCheckins, habits as habitsTable, plannerCompletions, tasks } from '@/core/db/schema';
 import type { ServiceContext } from '@/core/db/service-context';
 import { attempt, CodedError, parse } from '@/core/result';
 import { computeStreaks } from '@/core/streaks';
 import { addDays, eachDay, monthEnd, monthStart, startOfWeek } from '@/core/time';
 
 interface StatsDeps extends Pick<ServiceContext, 'orm' | 'time'> {
-  habits: Pick<HabitService, 'listForDate' | 'getHistory'>;
+  habits: Pick<HabitService, 'getHistory'>;
   preferences: Pick<PreferenceStore, 'get'>;
 }
 
@@ -33,12 +33,17 @@ const ratio = (scheduled: number, done: number): Consistency => ({
 
 /** Everything here is derived from stored records on demand; no statistic is ever persisted. */
 export function createStatsService({ orm, time, habits, preferences }: StatsDeps): StatsService {
-  const allHabits = async () => unwrap(await habits.listForDate(time.today(), { includeArchived: true }));
+  const allHabits = () =>
+    orm
+      .select({ id: habitsTable.id, startDate: habitsTable.startDate })
+      .from(habitsTable)
+      .orderBy(asc(habitsTable.createdAt), asc(habitsTable.id))
+      .all();
 
   async function scheduledDays(from: LocalDate, to: LocalDate, habitId?: string) {
     const end = to < time.today() ? to : time.today();
     if (from > end) return [];
-    const ids = habitId ? [parse(IdSchema, habitId)] : (await allHabits()).map((h) => h.habit.id);
+    const ids = habitId ? [parse(IdSchema, habitId)] : allHabits().map((h) => h.id);
     const days = await Promise.all(
       ids.map(async (id) => unwrap(await habits.getHistory(id, { from, to: end }))),
     );
@@ -103,7 +108,7 @@ export function createStatsService({ orm, time, habits, preferences }: StatsDeps
       attempt(async () => {
         const today = time.today();
         return Promise.all(
-          (await allHabits()).map(async ({ habit }) => {
+          allHabits().map(async (habit) => {
             const days =
               habit.startDate > today
                 ? []
