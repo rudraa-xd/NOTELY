@@ -1,6 +1,7 @@
 import Feather from '@expo/vector-icons/Feather';
-import type { ComponentProps, ReactNode } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Pressable,
   Text as RNText,
@@ -123,6 +124,18 @@ export interface ScreenProps {
   footer?: ReactNode;
   children: ReactNode;
 }
+function useKeyboardState(): boolean {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const subs = [
+      Keyboard.addListener('keyboardDidShow', () => setShown(true)),
+      Keyboard.addListener('keyboardDidHide', () => setShown(false)),
+    ];
+    return () => subs.forEach((s) => s.remove());
+  }, []);
+  return shown;
+}
+
 export function Screen({
   title,
   onBack,
@@ -135,7 +148,9 @@ export function Screen({
 }: ScreenProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const bottom = root ? 0 : insets.bottom;
+  // The keyboard covers the navigation bar, so its space is only kept free while no keyboard shows.
+  const keyboard = useKeyboardState();
+  const bottom = root || keyboard ? 0 : insets.bottom;
   return (
     <View
       style={{
@@ -161,7 +176,7 @@ export function Screen({
             {children}
           </ScrollView>
         ) : (
-          <View style={{ flex: 1 }}>{children}</View>
+          <View style={{ flex: 1, paddingBottom: bottom }}>{children}</View>
         )}
         {floating && (
           <View style={{ position: 'absolute', right: space.s4, bottom: bottom + space.s4 }}>{floating}</View>

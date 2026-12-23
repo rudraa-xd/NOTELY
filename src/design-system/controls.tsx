@@ -212,7 +212,14 @@ export function SwitchRow(p: {
 }) {
   const { colors } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, gap: space.s3 }}>
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={p.label}
+      accessibilityHint={p.hint}
+      accessibilityState={{ checked: p.value }}
+      onPress={() => p.onChange(!p.value)}
+      style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, gap: space.s3 }}
+    >
       <View style={{ flex: 1 }}>
         <Text>{p.label}</Text>
         {!!p.hint && (
@@ -221,14 +228,15 @@ export function SwitchRow(p: {
           </Text>
         )}
       </View>
-      <RNSwitch
-        accessibilityLabel={p.label}
-        value={p.value}
-        onValueChange={p.onChange}
-        trackColor={{ true: colors.primary, false: colors.border }}
-        thumbColor={colors.bg}
-      />
-    </View>
+      {/* The whole row is the control, so the switch itself is only drawn. */}
+      <View pointerEvents="none" importantForAccessibility="no-hide-descendants">
+        <RNSwitch
+          value={p.value}
+          trackColor={{ true: colors.primary, false: colors.border }}
+          thumbColor={colors.bg}
+        />
+      </View>
+    </Pressable>
   );
 }
 

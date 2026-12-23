@@ -28,7 +28,9 @@ const MONTHS = 6;
 const percent = (c: Consistency) =>
   c.ratio === null ? 'Nothing scheduled' : `${Math.round(c.ratio * 100)}%`;
 
-function Buckets({ rows }: { rows: { label: string; value: Consistency }[] }) {
+/** Newest first. Empty periods before the first scheduled habit are left out. */
+function Buckets({ rows: all }: { rows: { label: string; value: Consistency }[] }) {
+  const rows = all.slice(0, Math.max(1, all.findLastIndex((r) => r.value.scheduled > 0) + 1));
   return (
     <Card>
       {rows.map((r) => (
@@ -120,7 +122,7 @@ export function StatsScreen() {
             </Text>
           </View>
           {sum && (
-            <Text variant="bodySmall">{`${sum.tasks} tasks · ${sum.habits} habits · ${sum.planner} planner`}</Text>
+            <Text variant="bodySmall">{`Tasks: ${sum.tasks} · Habits: ${sum.habits} · Planner: ${sum.planner}`}</Text>
           )}
         </Card>
       </Section>
