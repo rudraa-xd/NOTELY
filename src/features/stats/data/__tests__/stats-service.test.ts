@@ -76,3 +76,13 @@ test('empty database and invalid range', async () => {
     'VALIDATION_FAILED',
   );
 });
+
+test('days that have not happened yet are never counted', async () => {
+  const { f, h } = await seeded();
+  const past = await value(f.stats.habitConsistency({ from: '2026-03-09', to: '2026-03-10' }, 'week', h.id));
+  expect(past).toHaveLength(1);
+  const future = await value(
+    f.stats.habitConsistency({ from: '2026-04-06', to: '2026-04-12' }, 'week', h.id),
+  );
+  expect(future).toMatchObject([{ scheduled: 0, done: 0, ratio: null }]);
+});

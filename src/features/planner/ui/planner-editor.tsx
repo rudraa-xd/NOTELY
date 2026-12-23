@@ -118,7 +118,7 @@ export function PlannerEditor({ id, date }: { id?: string; date?: string }) {
         label="Title"
         value={form.title}
         onChangeText={(title) => set({ title })}
-        maxLength={500}
+        maxLength={200}
         autoFocus={!id}
       />
       <SegmentedControl label="Type" value={form.kind} options={KINDS} onChange={(kind) => set({ kind })} />

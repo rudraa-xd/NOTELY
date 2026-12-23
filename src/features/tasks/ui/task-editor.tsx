@@ -74,7 +74,7 @@ export function TaskEditor({ id, dueDate }: { id?: string; dueDate?: string }) {
         label="Title"
         value={form.title}
         onChangeText={(title) => setForm((f) => ({ ...f, title }))}
-        maxLength={500}
+        maxLength={200}
         autoFocus={!id}
         returnKeyType="done"
       />

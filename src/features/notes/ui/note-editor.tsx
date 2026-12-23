@@ -97,7 +97,7 @@ export function NoteEditor({ id, folderId }: { id?: string; folderId?: string })
             selectionColor={colors.primary}
             value={draft.title}
             onChangeText={(title) => change({ title })}
-            maxLength={500}
+            maxLength={200}
             maxFontSizeMultiplier={2}
             style={[
               type.title,
@@ -254,7 +254,7 @@ function NoteOptions({
         label="New tag"
         value={newTag}
         onChangeText={setNewTag}
-        maxLength={100}
+        maxLength={40}
         returnKeyType="done"
         onSubmitEditing={() => newTag.trim() && void addTag()}
       />

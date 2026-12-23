@@ -75,7 +75,7 @@ export function HabitEditor({ id }: { id?: string }) {
         label="Name"
         value={form.name}
         onChangeText={(name) => setForm((f) => ({ ...f, name }))}
-        maxLength={200}
+        maxLength={80}
         autoFocus={!id}
       />
       <Section title="Days">

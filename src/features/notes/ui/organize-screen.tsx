@@ -32,6 +32,7 @@ function NameList(p: {
   items: Named[] | undefined;
   repo: Repo;
   deleteNote: string;
+  maxLength: number;
 }) {
   const act = useAction();
   const [edit, setEdit] = useState<{ id?: string; name: string } | null>(null);
@@ -83,7 +84,7 @@ function NameList(p: {
           <TextField
             label="Name"
             autoFocus
-            maxLength={100}
+            maxLength={p.maxLength}
             value={edit.name}
             onChangeText={(name) => setEdit({ ...edit, name })}
           />
@@ -116,6 +117,7 @@ export function OrganizeScreen() {
         noun="folder"
         items={folderList}
         repo={folders}
+        maxLength={80}
         deleteNote="Its notes are kept and move to “No folder”."
       />
       <NameList
@@ -123,6 +125,7 @@ export function OrganizeScreen() {
         noun="tag"
         items={tagList}
         repo={tags}
+        maxLength={40}
         deleteNote="Notes with this tag are kept."
       />
     </Screen>
