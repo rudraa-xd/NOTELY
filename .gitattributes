@@ -2,3 +2,4 @@
 *.png binary
 *.notelybak binary
 *.bat text eol=crlf
+*.tar.gz binary

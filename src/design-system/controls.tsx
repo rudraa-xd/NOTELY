@@ -1,0 +1,329 @@
+import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  Switch as RNSwitch,
+  TextInput,
+  View,
+  type TextInputProps,
+} from 'react-native';
+import { Icon, IconButton, Text, type IconName } from './layout';
+import { useTheme } from './theme';
+import { radius, space, TOUCH, type } from './tokens';
+
+type Kind = 'primary' | 'secondary' | 'danger' | 'ghost';
+export function Button(p: {
+  title: string;
+  onPress: () => void;
+  kind?: Kind;
+  icon?: IconName;
+  disabled?: boolean;
+  busy?: boolean;
+}) {
+  const { colors } = useTheme();
+  const kind = p.kind ?? 'primary';
+  const blocked = !!p.disabled || !!p.busy;
+  const filled = kind === 'primary' || kind === 'danger';
+  const ink = filled ? 'onPrimary' : kind === 'ghost' ? 'primary' : 'text';
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ disabled: blocked, busy: !!p.busy }}
+      disabled={blocked}
+      onPress={p.onPress}
+      android_ripple={{ color: filled ? colors.border : colors.surfaceAlt }}
+      style={{
+        minHeight: TOUCH,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: space.s2,
+        paddingHorizontal: kind === 'ghost' ? space.s2 : space.s4,
+        paddingVertical: space.s2,
+        borderRadius: radius.md,
+        overflow: 'hidden',
+        borderWidth: kind === 'secondary' ? 1 : 0,
+        borderColor: colors.border,
+        backgroundColor:
+          kind === 'primary' ? colors.primary : kind === 'danger' ? colors.danger : 'transparent',
+        opacity: p.disabled ? 0.45 : 1,
+      }}
+    >
+      {p.busy ? (
+        <ActivityIndicator color={colors[ink]} />
+      ) : (
+        p.icon && <Icon name={p.icon} color={ink} size={18} />
+      )}
+      <Text color={ink} style={{ fontWeight: '600', textAlign: 'center', flexShrink: 1 }}>
+        {p.title}
+      </Text>
+    </Pressable>
+  );
+}
+
+/** The one primary action of a list screen. */
+export function Fab({ label, onPress }: { label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      android_ripple={{ color: colors.border }}
+      style={{
+        width: 56,
+        height: 56,
+        borderRadius: radius.lg,
+        overflow: 'hidden',
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: colors.primary,
+      }}
+    >
+      <Icon name="plus" color="onPrimary" size={26} />
+    </Pressable>
+  );
+}
+
+export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
+  label: string;
+  error?: string | undefined;
+  /** Masks the text, offers a reveal button, and still allows paste for password managers. */
+  secret?: boolean;
+  hideLabel?: boolean;
+  ref?: Ref<ComponentRef<typeof TextInput>>;
+}
+export function TextField({ label, error, secret, hideLabel, ref, multiline, ...rest }: TextFieldProps) {
+  const { colors } = useTheme();
+  const [visible, setVisible] = useState(false);
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={{ gap: space.s1 }}>
+      {!hideLabel && (
+        <Text variant="bodySmall" color="textMuted">
+          {label}
+        </Text>
+      )}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          minHeight: TOUCH,
+          borderRadius: radius.md,
+          borderWidth: 1,
+          borderColor: error ? colors.danger : focused ? colors.primary : colors.surfaceAlt,
+          backgroundColor: colors.surfaceAlt,
+        }}
+      >
+        <TextInput
+          ref={ref}
+          accessibilityLabel={label}
+          placeholderTextColor={colors.textMuted}
+          selectionColor={colors.primary}
+          maxFontSizeMultiplier={2}
+          multiline={!!multiline}
+          {...(secret
+            ? {
+                secureTextEntry: !visible,
+                autoCapitalize: 'none' as const,
+                autoCorrect: false,
+                autoComplete: 'off' as const,
+              }
+            : {})}
+          {...rest}
+          onFocus={(e) => {
+            setFocused(true);
+            rest.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            rest.onBlur?.(e);
+          }}
+          style={[
+            type.body,
+            { flex: 1, color: colors.text, paddingHorizontal: space.s3, paddingVertical: space.s2 },
+            multiline && { minHeight: 96, textAlignVertical: 'top' },
+          ]}
+        />
+        {secret && (
+          <IconButton
+            icon={visible ? 'eye-off' : 'eye'}
+            label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+            onPress={() => setVisible(!visible)}
+          />
+        )}
+      </View>
+      {!!error && (
+        <Text variant="bodySmall" color="danger" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      )}
+    </View>
+  );
+}
+
+export function Checkbox(p: {
+  label: string;
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  round?: boolean;
+  disabled?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={p.label}
+      accessibilityState={{ checked: p.checked, disabled: !!p.disabled }}
+      disabled={p.disabled}
+      onPress={() => p.onChange(!p.checked)}
+      style={{
+        width: TOUCH,
+        height: TOUCH,
+        marginLeft: -space.s3,
+        alignItems: 'center',
+        justifyContent: 'center',
+        opacity: p.disabled ? 0.4 : 1,
+      }}
+    >
+      <View
+        style={{
+          width: 24,
+          height: 24,
+          borderRadius: p.round ? radius.pill : radius.sm,
+          borderWidth: 2,
+          alignItems: 'center',
+          justifyContent: 'center',
+          borderColor: p.checked ? colors.success : colors.textMuted,
+          backgroundColor: p.checked ? colors.success : 'transparent',
+        }}
+      >
+        {p.checked && <Icon name="check" size={16} color="bg" />}
+      </View>
+    </Pressable>
+  );
+}
+
+export function SwitchRow(p: {
+  label: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+  hint?: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, gap: space.s3 }}>
+      <View style={{ flex: 1 }}>
+        <Text>{p.label}</Text>
+        {!!p.hint && (
+          <Text variant="bodySmall" color="textMuted">
+            {p.hint}
+          </Text>
+        )}
+      </View>
+      <RNSwitch
+        accessibilityLabel={p.label}
+        value={p.value}
+        onValueChange={p.onChange}
+        trackColor={{ true: colors.primary, false: colors.border }}
+        thumbColor={colors.bg}
+      />
+    </View>
+  );
+}
+
+export function Chip(p: {
+  label: string;
+  selected?: boolean;
+  onPress: () => void;
+  icon?: IconName;
+  hint?: string;
+}) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={p.hint ?? p.label}
+      accessibilityState={{ selected: !!p.selected }}
+      onPress={p.onPress}
+      hitSlop={{ top: 6, bottom: 6 }}
+      style={{
+        minHeight: 36,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.s1,
+        paddingHorizontal: space.s3,
+        paddingVertical: space.s1,
+        borderRadius: radius.pill,
+        backgroundColor: p.selected ? colors.primary : colors.surfaceAlt,
+      }}
+    >
+      {p.icon && <Icon name={p.icon} size={16} color={p.selected ? 'onPrimary' : 'text'} />}
+      <Text variant="bodySmall" color={p.selected ? 'onPrimary' : 'text'}>
+        {p.label}
+      </Text>
+    </Pressable>
+  );
+}
+export const ChipRow = ({ children }: { children: ReactNode }) => (
+  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s2 }}>{children}</View>
+);
+
+export function SegmentedControl<T extends string | number>(p: {
+  label: string;
+  /** When a heading above already says it. */
+  hideLabel?: boolean;
+  value: T;
+  options: readonly { value: T; label: string }[];
+  onChange: (v: T) => void;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ gap: space.s1 }}>
+      {!p.hideLabel && (
+        <Text variant="bodySmall" color="textMuted">
+          {p.label}
+        </Text>
+      )}
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={p.label}
+        style={{
+          flexDirection: 'row',
+          borderRadius: radius.md,
+          backgroundColor: colors.surfaceAlt,
+          padding: 2,
+        }}
+      >
+        {p.options.map((o) => {
+          const selected = o.value === p.value;
+          return (
+            <Pressable
+              key={String(o.value)}
+              accessibilityRole="radio"
+              accessibilityLabel={`${p.label}: ${o.label}`}
+              accessibilityState={{ checked: selected }}
+              onPress={() => p.onChange(o.value)}
+              style={{
+                flex: 1,
+                minHeight: TOUCH,
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: radius.md - 2,
+                backgroundColor: selected ? colors.bg : 'transparent',
+              }}
+            >
+              <Text
+                variant="bodySmall"
+                color={selected ? 'text' : 'textMuted'}
+                style={selected && { fontWeight: '600' }}
+              >
+                {o.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}

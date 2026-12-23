@@ -1,29 +1,11 @@
 import type {
-  AppError,
   BackupFileGateway,
   BackupService,
-  CancelToken,
   DeviceStatus,
-  FileGatewayError,
-  Progress,
   ReminderScheduler,
   TimeService,
 } from '@/core/contracts';
-
-export type ExportOutcome =
-  | { status: 'verified'; fileName: string; at: number }
-  /** Saved, but the copy could not be read back. Never counts as the last good backup. */
-  | { status: 'unverified'; fileName: string; at: number; error: AppError | FileGatewayError }
-  | { status: 'cancelled' }
-  | { status: 'failed'; error: AppError | FileGatewayError };
-
-export interface ExportFlow {
-  run(a: {
-    passphrase: string;
-    onProgress?: (p: Progress) => void;
-    cancel?: CancelToken;
-  }): Promise<ExportOutcome>;
-}
+import type { ExportBackup, ExportOutcome } from '@/core/services';
 
 /** BACKUP_RESTORE.md section 3, steps 3 to 7. The only code that records an export or a verification. */
 export function createExportFlow(deps: {
@@ -32,7 +14,7 @@ export function createExportFlow(deps: {
   deviceStatus: DeviceStatus;
   reminders: ReminderScheduler;
   time: TimeService;
-}): ExportFlow {
+}): { run: ExportBackup } {
   const { backup, files, deviceStatus, reminders, time } = deps;
   return {
     async run({ passphrase, onProgress, cancel }) {

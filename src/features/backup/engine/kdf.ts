@@ -25,6 +25,7 @@ export async function deriveKey(
   try {
     return await crypto.deriveKey(bytes, salt, p.opslimit, p.memlimitBytes);
   } catch (e) {
+    if (e instanceof CodedError) throw e;
     throw new CodedError('KDF_RESOURCE_FAILURE', e);
   } finally {
     crypto.wipe(bytes);

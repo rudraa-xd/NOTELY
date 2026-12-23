@@ -1,8 +1,8 @@
 node_modules/
 .expo/
 expo-env.d.ts
-android/
-ios/
+/android/
+/ios/
 dist/
 coverage/
 *.apk
@@ -20,3 +20,7 @@ local.properties
 .vscode/
 *.log
 *.tsbuildinfo
+
+# Native build output of the local modules
+modules/*/android/build/
+modules/*/android/.cxx/

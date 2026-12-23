@@ -39,7 +39,7 @@ export default tseslint.config(
     rules: restrict([
       { group: ['@/features/*/data/*', '@/features/backup/engine/*'], message: 'UI uses contracts only.' },
       {
-        group: ['@/core/db', '@/core/db/*', '!@/core/db/compose'],
+        group: ['@/core/db/*', '!@/core/db/compose'],
         message: 'UI never touches the database.',
       },
       { group: ['expo-sqlite', 'drizzle-orm', 'drizzle-orm/*'], message: 'UI never touches the database.' },
