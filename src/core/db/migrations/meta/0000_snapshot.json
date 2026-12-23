@@ -70,9 +70,7 @@
       "indexes": {
         "uq_folders_name": {
           "name": "uq_folders_name",
-          "columns": [
-            "\"name\" COLLATE NOCASE"
-          ],
+          "columns": ["\"name\" COLLATE NOCASE"],
           "isUnique": true
         }
       },
@@ -114,9 +112,7 @@
       "indexes": {
         "idx_checkins_date": {
           "name": "idx_checkins_date",
-          "columns": [
-            "local_date"
-          ],
+          "columns": ["local_date"],
           "isUnique": false
         }
       },
@@ -125,22 +121,15 @@
           "name": "habit_checkins_habit_id_habits_id_fk",
           "tableFrom": "habit_checkins",
           "tableTo": "habits",
-          "columnsFrom": [
-            "habit_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["habit_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "habit_checkins_habit_id_local_date_pk": {
-          "columns": [
-            "habit_id",
-            "local_date"
-          ],
+          "columns": ["habit_id", "local_date"],
           "name": "habit_checkins_habit_id_local_date_pk"
         }
       },
@@ -178,22 +167,15 @@
           "name": "habit_schedule_versions_habit_id_habits_id_fk",
           "tableFrom": "habit_schedule_versions",
           "tableTo": "habits",
-          "columnsFrom": [
-            "habit_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["habit_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "habit_schedule_versions_habit_id_effective_from_pk": {
-          "columns": [
-            "habit_id",
-            "effective_from"
-          ],
+          "columns": ["habit_id", "effective_from"],
           "name": "habit_schedule_versions_habit_id_effective_from_pk"
         }
       },
@@ -290,9 +272,7 @@
       "indexes": {
         "idx_note_tags_tag": {
           "name": "idx_note_tags_tag",
-          "columns": [
-            "tag_id"
-          ],
+          "columns": ["tag_id"],
           "isUnique": false
         }
       },
@@ -301,12 +281,8 @@
           "name": "note_tags_note_id_notes_id_fk",
           "tableFrom": "note_tags",
           "tableTo": "notes",
-          "columnsFrom": [
-            "note_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["note_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -314,22 +290,15 @@
           "name": "note_tags_tag_id_tags_id_fk",
           "tableFrom": "note_tags",
           "tableTo": "tags",
-          "columnsFrom": [
-            "tag_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tag_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "note_tags_note_id_tag_id_pk": {
-          "columns": [
-            "note_id",
-            "tag_id"
-          ],
+          "columns": ["note_id", "tag_id"],
           "name": "note_tags_note_id_tag_id_pk"
         }
       },
@@ -402,20 +371,12 @@
       "indexes": {
         "idx_notes_list": {
           "name": "idx_notes_list",
-          "columns": [
-            "archived_at",
-            "\"is_pinned\" DESC",
-            "\"updated_at\" DESC"
-          ],
+          "columns": ["archived_at", "\"is_pinned\" DESC", "\"updated_at\" DESC"],
           "isUnique": false
         },
         "idx_notes_folder": {
           "name": "idx_notes_folder",
-          "columns": [
-            "folder_id",
-            "archived_at",
-            "\"updated_at\" DESC"
-          ],
+          "columns": ["folder_id", "archived_at", "\"updated_at\" DESC"],
           "isUnique": false
         }
       },
@@ -424,12 +385,8 @@
           "name": "notes_folder_id_folders_id_fk",
           "tableFrom": "notes",
           "tableTo": "folders",
-          "columnsFrom": [
-            "folder_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["folder_id"],
+          "columnsTo": ["id"],
           "onDelete": "set null",
           "onUpdate": "no action"
         }
@@ -475,9 +432,7 @@
       "indexes": {
         "idx_pcomp_date": {
           "name": "idx_pcomp_date",
-          "columns": [
-            "local_date"
-          ],
+          "columns": ["local_date"],
           "isUnique": false
         }
       },
@@ -486,22 +441,15 @@
           "name": "planner_completions_item_id_planner_items_id_fk",
           "tableFrom": "planner_completions",
           "tableTo": "planner_items",
-          "columnsFrom": [
-            "item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["item_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "planner_completions_item_id_local_date_pk": {
-          "columns": [
-            "item_id",
-            "local_date"
-          ],
+          "columns": ["item_id", "local_date"],
           "name": "planner_completions_item_id_local_date_pk"
         }
       },
@@ -532,22 +480,15 @@
           "name": "planner_exceptions_item_id_planner_items_id_fk",
           "tableFrom": "planner_exceptions",
           "tableTo": "planner_items",
-          "columnsFrom": [
-            "item_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["item_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
         "planner_exceptions_item_id_local_date_pk": {
-          "columns": [
-            "item_id",
-            "local_date"
-          ],
+          "columns": ["item_id", "local_date"],
           "name": "planner_exceptions_item_id_local_date_pk"
         }
       },
@@ -659,18 +600,12 @@
       "indexes": {
         "idx_planner_one_off": {
           "name": "idx_planner_one_off",
-          "columns": [
-            "one_off_date"
-          ],
+          "columns": ["one_off_date"],
           "isUnique": false
         },
         "idx_planner_recurring": {
           "name": "idx_planner_recurring",
-          "columns": [
-            "recurrence",
-            "anchor_date",
-            "end_date"
-          ],
+          "columns": ["recurrence", "anchor_date", "end_date"],
           "isUnique": false
         }
       },
@@ -767,9 +702,7 @@
       "indexes": {
         "uq_tags_name": {
           "name": "uq_tags_name",
-          "columns": [
-            "\"name\" COLLATE NOCASE"
-          ],
+          "columns": ["\"name\" COLLATE NOCASE"],
           "isUnique": true
         }
       },
@@ -854,24 +787,17 @@
       "indexes": {
         "idx_tasks_due": {
           "name": "idx_tasks_due",
-          "columns": [
-            "due_date"
-          ],
+          "columns": ["due_date"],
           "isUnique": false
         },
         "idx_tasks_completed_date": {
           "name": "idx_tasks_completed_date",
-          "columns": [
-            "completed_date"
-          ],
+          "columns": ["completed_date"],
           "isUnique": false
         },
         "idx_tasks_open": {
           "name": "idx_tasks_open",
-          "columns": [
-            "completed_at",
-            "due_date"
-          ],
+          "columns": ["completed_at", "due_date"],
           "isUnique": false
         }
       },
