@@ -233,7 +233,7 @@ export function SwitchRow(p: {
         <RNSwitch
           value={p.value}
           trackColor={{ true: colors.primary, false: colors.border }}
-          thumbColor={colors.bg}
+          thumbColor={p.value ? colors.bg : colors.textMuted}
         />
       </View>
     </Pressable>
