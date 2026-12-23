@@ -1,6 +1,8 @@
 const alias = { '^@/(.*)$': '<rootDir>/src/$1' };
 const ignore = ['/node_modules/', '/android/'];
 
+const uiPreset = require('jest-expo/android/jest-preset');
+
 module.exports = {
   projects: [
     {
@@ -15,10 +17,19 @@ module.exports = {
     {
       displayName: 'ui',
       preset: 'jest-expo/android',
+      setupFilesAfterEnv: ['<rootDir>/jest.setup-ui.js'],
+      transformIgnorePatterns: uiPreset.transformIgnorePatterns.map((p) =>
+        p.replace('(?!', '(?!uuid/|drizzle-orm/|date-fns/|'),
+      ),
       testMatch: ['<rootDir>/src/**/__tests__/**/*.test.tsx'],
       testPathIgnorePatterns: ignore,
       moduleNameMapper: alias,
     },
   ],
-  collectCoverageFrom: ['src/**/*.ts', '!src/**/__tests__/**', '!src/core/contracts/**'],
+  collectCoverageFrom: [
+    'src/**/*.ts',
+    '!src/**/__tests__/**',
+    '!src/core/contracts/**',
+    '!src/**/testing/**',
+  ],
 };
