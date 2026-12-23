@@ -4,6 +4,7 @@ async function seeded() {
   const f = createFixture();
   f.goTo('2026-02-23'); // Monday
   const h = await value(f.habits.create({ name: 'Daily', weekdays: 127 }));
+  f.clock.ms += 1; // habits list in creation order, so they need distinct timestamps
   const g = await value(f.habits.create({ name: 'Mondays', weekdays: 1 }));
   for (const d of ['2026-02-23', '2026-02-24', '2026-02-25', '2026-03-09', '2026-03-10']) {
     f.goTo(d);
