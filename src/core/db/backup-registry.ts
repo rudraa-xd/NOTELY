@@ -22,6 +22,7 @@ export const BACKUP_TABLE_REGISTRY: readonly (ExportedTable | DeviceOnlyTable)[]
   exported('tasks', 'id title details priority due_date completed_at completed_date created_at updated_at'),
   exported('habits', 'id name description start_date archived_on created_at updated_at'),
   exported('habit_schedule_versions', 'habit_id effective_from weekdays', 'habit_id effective_from'),
+  exported('habit_archive_periods', 'habit_id archived_from archived_until', 'habit_id archived_from'),
   exported('habit_checkins', 'habit_id local_date checked_at', 'habit_id local_date'),
   exported(
     'planner_items',

@@ -8,6 +8,9 @@ export interface RestorePaths {
   staging: string;
   rollbackDir: string;
   rollback: string;
+  /** A live copy that failed its check, kept until the copy that replaced it is confirmed. */
+  failedDir: string;
+  failed: string;
   journal: string;
 }
 export const restorePaths = (live: string, restoreDir: string): RestorePaths => ({
@@ -17,6 +20,8 @@ export const restorePaths = (live: string, restoreDir: string): RestorePaths => 
   staging: `${restoreDir}/staging/app.db`,
   rollbackDir: `${restoreDir}/rollback`,
   rollback: `${restoreDir}/rollback/app.db`,
+  failedDir: `${restoreDir}/failed`,
+  failed: `${restoreDir}/failed/app.db`,
   journal: `${restoreDir}/journal.json`,
 });
 

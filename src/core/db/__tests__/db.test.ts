@@ -58,6 +58,21 @@ describe('migrations', () => {
     expect(readSchemaVersion(f.conn)).toBe(SCHEMA_VERSION);
     expect(await value(f.tasks.list())).toHaveLength(1);
   });
+  test('version 1 data survives the upgrade to version 2, open archive included', async () => {
+    const conn = openNodeConnection();
+    migrate(conn, migrations.slice(0, 1));
+    conn.exec(`INSERT INTO habits VALUES ('0190a0a0-0000-7000-8000-000000000001', 'Read', NULL, '2026-03-02', '2026-03-05', 1, 1);
+      INSERT INTO habit_schedule_versions VALUES ('0190a0a0-0000-7000-8000-000000000001', '2026-03-02', 127)`);
+    migrate(conn);
+    expect(readSchemaVersion(conn)).toBe(2);
+    const f = createFixture(conn, '2026-03-09');
+    const [h] = await value(f.habits.listForDate('2026-03-09', { includeArchived: true }));
+    expect(h).toMatchObject({ archived: true, habit: { archivedOn: '2026-03-05' } });
+    await value(f.habits.setArchived(h!.habit.id, false));
+    expect(conn.all('SELECT archived_from, archived_until FROM habit_archive_periods')).toEqual([
+      { archived_from: '2026-03-05', archived_until: '2026-03-09' },
+    ]);
+  });
   test('refuses a database newer than the app', () => {
     const conn = openMigrated();
     conn.exec('PRAGMA user_version = 99');

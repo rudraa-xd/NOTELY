@@ -25,7 +25,7 @@ function validPreference(p: { key: string; value_json: string }): boolean {
   }
 }
 
-/** Strict schema per exported table for schemaVersion 1. Cross-column rules are enforced by SQL CHECKs. */
+/** Strict schema per exported table for schemaVersion 1, in archive order. SQL CHECKs enforce cross-column rules. */
 const V1: Record<string, z.ZodType> = {
   folders: z.strictObject({ id: IdSchema, name: text.min(1).max(80), ...stamps }),
   tags: z.strictObject({ id: IdSchema, name: text.min(1).max(40), created_at: at }),
@@ -83,6 +83,16 @@ const V1: Record<string, z.ZodType> = {
   preferences: z.strictObject({ key: text, value_json: text, updated_at: at }).refine(validPreference),
 };
 
+/** schemaVersion 2 adds finished archive periods, stored between the schedule and the check-ins. */
+const V2: Record<string, z.ZodType> = {
+  ...V1,
+  habit_archive_periods: z.strictObject({
+    habit_id: IdSchema,
+    archived_from: LocalDateSchema,
+    archived_until: LocalDateSchema,
+  }),
+};
+
 export interface SchemaDefinition {
   /** Exported tables in archive order, each with its strict row schema. */
   tables: readonly { name: string; row: z.ZodType }[];
@@ -98,9 +108,13 @@ export interface SchemaHistory {
 /** Every released schemaVersion stays here for good, with an upcaster to the next one (ADR-016). */
 export const SCHEMA_HISTORY: SchemaHistory = {
   definitions: {
-    1: { tables: EXPORTED_TABLES.map((t) => ({ name: t.name, row: V1[t.name] as z.ZodType })) },
+    1: { tables: Object.entries(V1).map(([name, row]) => ({ name, row })) },
+    2: { tables: EXPORTED_TABLES.map((t) => ({ name: t.name, row: V2[t.name] as z.ZodType })) },
   },
-  upcasters: {},
+  upcasters: {
+    // Version 1 kept no finished archive periods, so there is nothing to convert.
+    1: (table, row) => [{ table, row }],
+  },
 };
 
 export function upcast(

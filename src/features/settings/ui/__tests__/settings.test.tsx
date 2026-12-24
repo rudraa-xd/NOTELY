@@ -50,3 +50,27 @@ test('the blocked screen never offers erasing when the gate forbids it', async (
   await user.press(screen.getByRole('button', { name: 'Try again' }));
   expect(retry).toHaveBeenCalled();
 });
+
+test('after a failed restore recovery the screen says nothing was deleted and offers both ways on', async () => {
+  const user = userEvent.setup();
+  const erase = jest.fn();
+  await show(
+    app,
+    <BlockedScreen
+      state={{
+        status: 'blocked',
+        reason: 'RESTORE_RECOVERY_FAILED',
+        canRestoreFromBackup: true,
+        canEraseAndStartFresh: true,
+      }}
+      onRetry={jest.fn()}
+      onErase={erase}
+    />,
+  );
+  expect(screen.getByText(/Nothing was deleted/)).toBeOnTheScreen();
+  expect(screen.getByText(/To use a backup file, start fresh first/)).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Try again' })).toBeOnTheScreen();
+  await user.press(screen.getByRole('button', { name: 'Erase and start fresh' }));
+  expect(screen.getByRole('button', { name: 'Erase everything' })).toBeDisabled();
+  expect(erase).not.toHaveBeenCalled();
+});

@@ -108,6 +108,22 @@ export const habitScheduleVersions = sqliteTable(
   ],
 );
 
+/** Finished archive periods, `archivedUntil` excluded. An open one is `habits.archivedOn`. */
+export const habitArchivePeriods = sqliteTable(
+  'habit_archive_periods',
+  {
+    habitId: text('habit_id')
+      .notNull()
+      .references(() => habits.id, { onDelete: 'cascade' }),
+    archivedFrom: text('archived_from').notNull(),
+    archivedUntil: text('archived_until').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.habitId, t.archivedFrom] }),
+    check('ck_archive_period', sql`${t.archivedUntil} > ${t.archivedFrom}`),
+  ],
+);
+
 export const habitCheckins = sqliteTable(
   'habit_checkins',
   {

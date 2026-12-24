@@ -28,6 +28,7 @@ test('B-04/B-08 a file written by native libsodium on Android restores through t
   expect(data.tasks).toMatchObject([{ title: 'Buy oat milk' }]);
   expect(data.habits).toMatchObject([{ name: 'Read a book' }]);
   expect(data.planner_items).toMatchObject([{ title: 'Gym' }]);
+  expect(data.habit_archive_periods).toEqual([]); // schema 1 had none
   expect(data.notes).toMatchObject([{ body: 'Trip ideas\n- [x] book train\nsome **bold** text' }]);
 });
 

@@ -8,7 +8,7 @@ export const describeStreak = (n: number) => (n === 0 ? 'No streak yet' : `${n} 
 export function HabitCheckRow({ day, date }: { day: HabitDay; date: string }) {
   const { habits } = useServices();
   const act = useAction();
-  const archived = day.habit.archivedOn !== null && date >= day.habit.archivedOn;
+  const { archived } = day;
   return (
     <ListItem
       title={day.habit.name}

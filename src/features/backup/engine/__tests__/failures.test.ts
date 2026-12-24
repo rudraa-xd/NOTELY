@@ -92,6 +92,24 @@ test('if neither database opens after the swap, the error says so and the old da
   expect(dump((await d.launch()).conn())).toEqual(mine);
 });
 
+test('if both copies are damaged after the swap, both are kept and nothing new is created', async () => {
+  const { d, app, staged } = await readyToActivate((running) => ({
+    live: {
+      connection: () => running.app.conn(),
+      close: () => running.d.kill(),
+      open: async () => {
+        for (const f of [running.d.paths.live, running.d.paths.rollback])
+          fs.writeFileSync(f, fs.readFileSync(f).fill(0x5a));
+        throw new Error('damaged');
+      },
+    },
+  }));
+  expect(await code(app.service.activateRestore({ planId: staged.planId }))).toBe(
+    'RESTORE_ACTIVATION_FAILED',
+  );
+  for (const f of [d.paths.live, d.paths.rollback, d.paths.journal]) expect(fs.existsSync(f)).toBe(true);
+});
+
 test('unsaved write-ahead data stops the swap instead of being lost', async () => {
   const { d, app, staged, mine } = await readyToActivate((running) => ({
     live: {

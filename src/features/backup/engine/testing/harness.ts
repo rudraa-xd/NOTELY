@@ -10,7 +10,7 @@ import { createBackupService, type BackupServiceDeps } from '../backup-service';
 import type { CryptoPort } from '../ports';
 import { recoverRestore } from '../restore-recovery';
 import { restorePaths } from '../restore-journal';
-import { databaseIsSound } from '../staging';
+import { fileIsHealthy } from '../staging';
 import { createNodeFiles } from './node-ports';
 
 export const PASSPHRASE = 'test-only passphrase';
@@ -38,19 +38,7 @@ export function createDevice(crypto: CryptoPort | null) {
     const recovery = await recoverRestore({
       files: createNodeFiles(),
       paths,
-      liveIsHealthy: async () => {
-        if (!fs.existsSync(paths.live)) return false;
-        try {
-          const c = open(paths.live);
-          try {
-            return databaseIsSound(c);
-          } finally {
-            c.close();
-          }
-        } catch {
-          return false;
-        }
-      },
+      isHealthy: async (path) => fileIsHealthy(open, path),
     });
     let conn: SqlConnection | null = open(paths.live);
     let app: Fixture = createFixture(conn);
@@ -126,6 +114,12 @@ export async function populate(f: Fixture, label = 'A') {
   const h = await value(f.habits.create({ name: `Habit ${label}`, weekdays: 127 }));
   await value(f.habits.changeSchedule(h.id, 5, '2026-03-20'));
   await value(f.habits.setCheckin(h.id, '2026-03-11', true));
+  const paused = await value(f.habits.create({ name: `Paused ${label}`, weekdays: 127 }));
+  const start = f.time.today();
+  await value(f.habits.setArchived(paused.id, true));
+  f.goTo('2026-03-13');
+  await value(f.habits.setArchived(paused.id, false));
+  f.goTo(start);
   const p = await value(
     f.planner.create({
       kind: 'task',

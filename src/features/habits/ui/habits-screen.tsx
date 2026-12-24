@@ -25,8 +25,8 @@ export function HabitsScreen() {
   const [showArchived, setShowArchived] = useState(false);
   const date = picked ?? today;
   const { data } = useQuery(() => habits.listForDate(date, { includeArchived: true }), [date]);
-  const archived = data?.filter((d) => d.habit.archivedOn !== null && date >= d.habit.archivedOn) ?? [];
-  const active = data?.filter((d) => !archived.includes(d)) ?? [];
+  const archived = data?.filter((d) => d.archived) ?? [];
+  const active = data?.filter((d) => !d.archived) ?? [];
   const due = active.filter((d) => d.scheduled);
   const other = active.filter((d) => !d.scheduled);
   return (

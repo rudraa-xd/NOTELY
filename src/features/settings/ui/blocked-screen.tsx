@@ -15,6 +15,8 @@ const COPY: Record<Blocked['reason'], string> = {
     'This device no longer has the key for the stored data. Restore from a backup, or erase and start fresh.',
   MIGRATION_FAILED:
     'The data could not be upgraded. Your data was not changed. Please update the app or restore from a backup.',
+  RESTORE_RECOVERY_FAILED:
+    'A restore did not finish, and Notely could not open the data from before or after it. Nothing was deleted. Try again, or restart your phone.',
   UNKNOWN: 'Your data could not be opened. Nothing was changed. Try again, or restart your phone.',
 };
 

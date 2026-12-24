@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { SqlRow } from '@/core/db/client';
+import { SCHEMA_VERSION } from '@/core/db/migrate';
 import { CodedError } from '@/core/result';
 import { concat, encodePrefix, fromBase64, readUint32, toBase64, uint32, type Header } from '../format';
 import { calibrate } from '../kdf';
@@ -221,19 +222,19 @@ test('B-08 hostile contents inside a valid envelope are refused', async () => {
 });
 
 test('B-11 an older schemaVersion is validated by its own schema and upcast', async () => {
-  // Synthetic history until a real v2 exists: v1 is "old", v2 renames tag names to upper case.
-  const history: SchemaHistory = {
-    definitions: { ...SCHEMA_HISTORY.definitions, 2: SCHEMA_HISTORY.definitions[1]! },
-    upcasters: {
-      1: (table, r) => [{ table, row: table === 'tags' ? { ...r, name: String(r.name).toUpperCase() } : r }],
-    },
-  };
-  const { rows, code } = await read(build(ndjson(GOOD)).bytes, history, 2);
+  // This file is written as schema 1 although the app is at 2, which adds habit_archive_periods.
+  const { rows, code } = await read(build(ndjson(GOOD)).bytes, SCHEMA_HISTORY, 2);
   expect(code).toBe('OK');
-  expect(rows.flatMap(([t, r]) => upcast(history, 1, 2, t, r))).toEqual([
-    { table: 'tags', row: { ...TAG, name: 'X' } },
-  ]);
-  expect(() => upcast(SCHEMA_HISTORY, 1, 2, 'tags', TAG)).toThrow('missing upcaster');
+  expect(rows.flatMap(([t, r]) => upcast(SCHEMA_HISTORY, 1, 2, t, r))).toEqual([{ table: 'tags', row: TAG }]);
+  expect(SCHEMA_HISTORY.definitions[1]?.tables.map((t) => t.name)).not.toContain('habit_archive_periods');
+  // Every older version must have a definition and a step to the next one.
+  for (let v = 1; v < SCHEMA_VERSION; v++) {
+    expect(SCHEMA_HISTORY.definitions[v]).toBeDefined();
+    expect(SCHEMA_HISTORY.upcasters[v]).toBeDefined();
+  }
+  expect(() => upcast(SCHEMA_HISTORY, SCHEMA_VERSION, SCHEMA_VERSION + 1, 'tags', TAG)).toThrow(
+    'missing upcaster',
+  );
 });
 
 test('base64 matches the platform for every length', () => {

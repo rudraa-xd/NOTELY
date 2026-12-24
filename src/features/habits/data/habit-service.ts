@@ -11,10 +11,10 @@ import {
   type LocalDate,
 } from '@/core/contracts';
 import { transaction } from '@/core/db/client';
-import { habitCheckins, habits, habitScheduleVersions } from '@/core/db/schema';
+import { habitArchivePeriods, habitCheckins, habits, habitScheduleVersions } from '@/core/db/schema';
 import type { ServiceContext } from '@/core/db/service-context';
 import { attempt, CodedError, parse } from '@/core/result';
-import { computeStreaks, type HabitDayState } from '@/core/streaks';
+import { computeStreaks } from '@/core/streaks';
 import { eachDay, weekdayIndex } from '@/core/time';
 
 const name = z.string().trim().min(1).max(80);
@@ -27,14 +27,21 @@ const HabitInputSchema = z.strictObject({
 });
 const HabitPatchSchema = z.strictObject({ name: name.exactOptional(), description });
 
-/** `versions` must be ascending by effectiveFrom. */
+type ArchivePeriod = typeof habitArchivePeriods.$inferSelect;
+type HabitDayState = { date: LocalDate; scheduled: boolean; checked: boolean; archived: boolean };
+
+const archivedDuring = (h: Habit, periods: readonly ArchivePeriod[], d: LocalDate): boolean =>
+  (h.archivedOn !== null && d >= h.archivedOn) ||
+  periods.some((p) => d >= p.archivedFrom && d < p.archivedUntil);
+
+/** What the schedule alone expects. `versions` must be ascending by effectiveFrom. */
 function scheduledOn(
   h: Habit,
   versions: readonly HabitScheduleVersion[],
   d: LocalDate,
   weekday: number,
 ): boolean {
-  if (d < h.startDate || (h.archivedOn !== null && d >= h.archivedOn)) return false;
+  if (d < h.startDate) return false;
   const inForce = versions.findLast((v) => v.effectiveFrom <= d);
   return inForce !== undefined && (inForce.weekdays & (1 << weekday)) !== 0;
 }
@@ -59,6 +66,9 @@ export function createHabitService({ conn, orm, time, newId }: ServiceContext): 
     }
     return m;
   }
+
+  const archivePeriods = (ids: string[]) =>
+    groupBy(orm.select().from(habitArchivePeriods).where(inArray(habitArchivePeriods.habitId, ids)).all());
 
   let calendar: { date: LocalDate; weekday: number }[] = [];
   /** Covers at least first..to. Kept between calls because date arithmetic dominates long histories. */
@@ -88,6 +98,7 @@ export function createHabitService({ conn, orm, time, newId }: ServiceContext): 
         .orderBy(asc(habitScheduleVersions.effectiveFrom))
         .all(),
     );
+    const periods = archivePeriods(ids);
     // One packed row per habit: years of check-ins are slow to carry out of SQLite row by row.
     const checkins = new Map(
       orm
@@ -113,14 +124,19 @@ export function createHabitService({ conn, orm, time, newId }: ServiceContext): 
       list.map((h) => {
         const checked = new Set(checkins.get(h.id));
         const v = versions.get(h.id) ?? [];
+        const a = periods.get(h.id) ?? [];
         const start = from ?? h.startDate;
         const states = days
           .filter((d) => d.date >= start && d.date <= to)
-          .map(({ date, weekday }) => ({
-            date,
-            scheduled: scheduledOn(h, v, date, weekday),
-            checked: checked.has(date),
-          }));
+          .map(({ date, weekday }) => {
+            const archived = archivedDuring(h, a, date);
+            return {
+              date,
+              scheduled: !archived && scheduledOn(h, v, date, weekday),
+              checked: checked.has(date),
+              archived,
+            };
+          });
         return [h.id, states];
       }),
     );
@@ -196,11 +212,24 @@ export function createHabitService({ conn, orm, time, newId }: ServiceContext): 
       attempt(() => {
         const h = find(id);
         if ((h.archivedOn !== null) === archived) return h;
-        orm
-          .update(habits)
-          .set({ archivedOn: archived ? time.today() : null, updatedAt: time.now() })
-          .where(eq(habits.id, id))
-          .run();
+        const today = time.today();
+        transaction(conn, () => {
+          // The finished period is kept, or its days would count as missed from now on.
+          if (h.archivedOn !== null && today > h.archivedOn)
+            orm
+              .insert(habitArchivePeriods)
+              .values({ habitId: id, archivedFrom: h.archivedOn, archivedUntil: today })
+              .onConflictDoUpdate({
+                target: [habitArchivePeriods.habitId, habitArchivePeriods.archivedFrom],
+                set: { archivedUntil: sql`max(archived_until, excluded.archived_until)` },
+              })
+              .run();
+          orm
+            .update(habits)
+            .set({ archivedOn: archived ? today : null, updatedAt: time.now() })
+            .where(eq(habits.id, id))
+            .run();
+        });
         return find(id);
       }),
     deleteWithHistory: (id) =>
@@ -219,7 +248,11 @@ export function createHabitService({ conn, orm, time, newId }: ServiceContext): 
             .run();
           return;
         }
-        if (date > time.today() || date < h.startDate || (h.archivedOn !== null && date >= h.archivedOn))
+        if (
+          date > time.today() ||
+          date < h.startDate ||
+          archivedDuring(h, archivePeriods([id]).get(id) ?? [], date)
+        )
           throw new CodedError('VALIDATION_FAILED');
         orm
           .insert(habitCheckins)
@@ -231,18 +264,22 @@ export function createHabitService({ conn, orm, time, newId }: ServiceContext): 
       attempt(() => {
         parse(LocalDateSchema, date);
         const today = time.today();
-        const list = orm
-          .select()
-          .from(habits)
-          .orderBy(asc(habits.createdAt), asc(habits.id))
-          .all()
-          .filter((h) => opts?.includeArchived || h.archivedOn === null || date < h.archivedOn);
-        const history = loadDays(list, null, today > date ? today : date);
-        return list.map((habit) => {
+        const list = orm.select().from(habits).orderBy(asc(habits.createdAt), asc(habits.id)).all();
+        const periods = archivePeriods(list.map((h) => h.id));
+        const shown = list
+          .map((habit) => ({ habit, archived: archivedDuring(habit, periods.get(habit.id) ?? [], date) }))
+          .filter((x) => opts?.includeArchived || !x.archived);
+        const history = loadDays(
+          shown.map((x) => x.habit),
+          null,
+          today > date ? today : date,
+        );
+        return shown.map(({ habit, archived }) => {
           const days = history.get(habit.id) ?? [];
           const day = days.find((d) => d.date === date);
           return {
             habit,
+            archived,
             scheduled: day?.scheduled ?? false,
             checked: day?.checked ?? false,
             currentStreak: computeStreaks(days, today).current,

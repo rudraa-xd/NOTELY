@@ -28,4 +28,7 @@ export const migrations: readonly { version: number; statements: readonly string
   "CREATE INDEX `idx_tasks_completed_date` ON `tasks` (`completed_date`);",
   "CREATE INDEX `idx_tasks_open` ON `tasks` (`completed_at`,`due_date`);"
 ] },
+  { version: 2, statements: [
+  "CREATE TABLE `habit_archive_periods` (\n\t`habit_id` text NOT NULL,\n\t`archived_from` text NOT NULL,\n\t`archived_until` text NOT NULL,\n\tPRIMARY KEY(`habit_id`, `archived_from`),\n\tFOREIGN KEY (`habit_id`) REFERENCES `habits`(`id`) ON UPDATE no action ON DELETE cascade,\n\tCONSTRAINT \"ck_archive_period\" CHECK(\"habit_archive_periods\".\"archived_until\" > \"habit_archive_periods\".\"archived_from\")\n);"
+] },
 ];

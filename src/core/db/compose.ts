@@ -12,8 +12,7 @@ import { createBackupService } from '@/features/backup/engine/backup-service';
 import { expoEngineFiles } from '@/features/backup/engine/expo-files';
 import { createNativeCrypto } from '@/features/backup/engine/native-crypto';
 import { restorePaths } from '@/features/backup/engine/restore-journal';
-import { recoverRestore } from '@/features/backup/engine/restore-recovery';
-import { databaseIsSound } from '@/features/backup/engine/staging';
+import { createStartup } from '@/features/backup/engine/startup';
 import { createExportFlow } from '@/features/backup/platform/export-flow';
 import { expoNotifier } from '@/features/backup/platform/expo-notifier';
 import { createFileGateway } from '@/features/backup/platform/file-gateway';
@@ -107,14 +106,20 @@ export function createApp(): AppRuntime {
       ),
   });
 
-  async function open(): Promise<DbGateState> {
-    const state = await gate.open();
-    if (state.status === 'ready') {
+  const startup = createStartup({
+    files: expoEngineFiles,
+    paths,
+    gate,
+    openWithDeviceKey,
+    backupAvailable: crypto !== null,
+    logger,
+    discardCacheFiles: backup.discardCacheFiles,
+    cancelReminders: reminders.cancelAll,
+    onReady: async () => {
       ensureFirstRun();
       await reminders.reconcile();
-    }
-    return state;
-  }
+    },
+  });
 
   return {
     services: {
@@ -135,35 +140,7 @@ export function createApp(): AppRuntime {
       reminders,
       appVersion: Constants.expoConfig?.version ?? '',
     },
-    async start() {
-      const outcome = await recoverRestore({
-        files: expoEngineFiles,
-        paths,
-        liveIsHealthy: async () => {
-          const ready = (await gate.open()).status === 'ready';
-          const c = gate.connection();
-          const healthy = ready && c !== null && databaseIsSound(c);
-          gate.close();
-          return healthy;
-        },
-      });
-      if (outcome !== 'none')
-        logger.event(`RESTORE_${outcome.replace(/-/g, '_').toUpperCase()}` as Uppercase<string>);
-      await backup.discardCacheFiles();
-      return open();
-    },
-    async eraseAllData() {
-      if (gate.connection()) await reminders.cancelAll();
-      await backup.discardCacheFiles();
-      const erased = await gate.eraseAllData({ confirmed: true });
-      if (!erased.ok)
-        return {
-          status: 'blocked',
-          reason: 'UNKNOWN',
-          canRestoreFromBackup: false,
-          canEraseAndStartFresh: true,
-        };
-      return open();
-    },
+    start: startup.start,
+    eraseAllData: startup.eraseAllData,
   };
 }

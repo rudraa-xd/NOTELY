@@ -81,8 +81,7 @@ export function HabitDetail({ id }: { id: string }) {
               weekStart={weekStart}
               day={(d) => {
                 const h = byDate.get(d);
-                const open =
-                  d <= today && d >= habit.startDate && (habit.archivedOn === null || d < habit.archivedOn);
+                const open = d <= today && d >= habit.startDate && h !== undefined && !h.archived;
                 return {
                   filled: !!h?.checked,
                   outlined: !!h?.scheduled,
@@ -90,7 +89,9 @@ export function HabitDetail({ id }: { id: string }) {
                   status: h?.checked
                     ? 'done'
                     : !h?.scheduled
-                      ? 'not scheduled'
+                      ? h?.archived
+                        ? 'archived'
+                        : 'not scheduled'
                       : d < today
                         ? 'missed'
                         : 'scheduled',

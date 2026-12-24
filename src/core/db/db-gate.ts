@@ -71,6 +71,8 @@ export interface DbGateInternal extends DbGate {
   /** The live connection, or null while blocked. Data layer only. */
   connection(): SqlConnection | null;
   key(): string | null;
+  /** Reads the stored key without ever creating one. */
+  loadKey(): Promise<string | null>;
   close(): void;
 }
 
@@ -100,6 +102,10 @@ export function createDbGate(deps: DbGateDeps): DbGateInternal {
   return {
     connection: () => conn,
     key: () => key,
+    async loadKey() {
+      key = await deps.keys.read();
+      return key;
+    },
     close,
     async open() {
       close();

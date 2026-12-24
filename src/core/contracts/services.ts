@@ -49,6 +49,8 @@ export interface HabitDay {
   habit: Habit;
   scheduled: boolean;
   checked: boolean;
+  /** The habit is or was archived on this date. */
+  archived: boolean;
   currentStreak: number;
 }
 export interface HabitService {
@@ -63,7 +65,7 @@ export interface HabitService {
   getHistory(
     id: Id,
     range: { from: LocalDate; to: LocalDate },
-  ): Promise<Result<{ date: LocalDate; scheduled: boolean; checked: boolean }[]>>;
+  ): Promise<Result<{ date: LocalDate; scheduled: boolean; checked: boolean; archived: boolean }[]>>;
 }
 
 // C-5
@@ -284,7 +286,12 @@ export type DbGateState =
   | {
       status: 'blocked';
       reason:
-        'ENCRYPTION_UNAVAILABLE' | 'PLAINTEXT_DB_REFUSED' | 'KEY_MISSING' | 'MIGRATION_FAILED' | 'UNKNOWN';
+        | 'ENCRYPTION_UNAVAILABLE'
+        | 'PLAINTEXT_DB_REFUSED'
+        | 'KEY_MISSING'
+        | 'MIGRATION_FAILED'
+        | 'RESTORE_RECOVERY_FAILED'
+        | 'UNKNOWN';
       canRestoreFromBackup: boolean;
       canEraseAndStartFresh: boolean;
     };

@@ -16,9 +16,15 @@ import { calibrate, deriveKey, validatePassphrase, type KdfParams } from './kdf'
 import type { CryptoPort, EngineFiles } from './ports';
 import { openArchive, readArchive, type OpenedArchive } from './reader';
 import { clearJournal, writeJournal, type Journal, type RestorePaths } from './restore-journal';
-import { rollBack } from './restore-recovery';
+import { promoteRollback } from './restore-recovery';
 import { SCHEMA_HISTORY, upcast, type SchemaHistory } from './row-schemas';
-import { carryDeviceState, countRows, createStagingImporter, databaseIsSound } from './staging';
+import {
+  carryDeviceState,
+  countRows,
+  createStagingImporter,
+  databaseIsSound,
+  fileIsHealthy,
+} from './staging';
 import { estimateStorage } from './storage-estimate';
 import { writeArchive } from './writer';
 
@@ -188,13 +194,14 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
     }
     let swapped = false;
     try {
+      // Before the journal says so: during ACTIVATING a rollback copy always means "the old data".
+      files.ensureDir(paths.rollbackDir);
+      files.removeDatabase(paths.rollback);
       journal('ACTIVATING', current);
       live.get('PRAGMA wal_checkpoint(TRUNCATE)');
       deps.live.close();
       if (files.exists(`${paths.live}-wal`) && files.size(`${paths.live}-wal`) > 0)
         throw new CodedError('RESTORE_ACTIVATION_FAILED');
-      files.ensureDir(paths.rollbackDir);
-      files.removeDatabase(paths.rollback);
       files.move(paths.live, paths.rollback);
       swapped = true;
       files.move(paths.staging, paths.live);
@@ -211,7 +218,14 @@ export function createBackupService(deps: BackupServiceDeps): BackupService {
       return { restoredAt };
     } catch (e) {
       deps.live.close();
-      if (swapped && files.exists(paths.rollback)) rollBack(files, paths);
+      if (swapped && files.exists(paths.rollback)) {
+        const isHealthy = async (path: string) => fileIsHealthy(deps.openDatabase, path);
+        if (!(await promoteRollback({ files, paths, isHealthy }))) {
+          // Keep every file and the journal: opening now could create an empty database in their place.
+          plan = null;
+          throw new CodedError('RESTORE_ACTIVATION_FAILED', e);
+        }
+      }
       dropStaging();
       const state = await deps.live.open();
       throw new CodedError(state.status === 'ready' ? 'RESTORE_ROLLED_BACK' : 'RESTORE_ACTIVATION_FAILED', e);

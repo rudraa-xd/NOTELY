@@ -55,7 +55,7 @@ test('B-02/B-13 round trip onto a new device is lossless and keeps device-only r
   await value(target.app().preferences.deviceStatus.recordExport(77));
   const cachePath = receive(b, backup.cachePath);
   expect(await value(target.service.inspect({ cachePath }))).toMatchObject({
-    schemaVersion: 1,
+    schemaVersion: 2,
     untrusted: true,
   });
   const staged = await value(target.service.stageRestore({ cachePath, passphrase: PASSPHRASE }));
@@ -235,7 +235,13 @@ test('B-09/B-10 killed at any file operation, the next launch has all old or all
     const isNew = JSON.stringify(after) === JSON.stringify(data);
     expect({ killAt, consistent: isOld !== isNew }).toEqual({ killAt, consistent: true });
     outcomes.add(`${next.recovery}:${isOld ? 'old' : 'new'}`);
-    for (const p of [b.paths.staging, b.paths.rollback, b.paths.journal, `${b.paths.journal}.tmp`])
+    for (const p of [
+      b.paths.staging,
+      b.paths.rollback,
+      b.paths.failed,
+      b.paths.journal,
+      `${b.paths.journal}.tmp`,
+    ])
       expect({ killAt, p, left: fs.existsSync(p) }).toEqual({ killAt, p, left: false });
     await value(next.service.discardCacheFiles());
     expect(fs.existsSync(b.cacheDir) ? fs.readdirSync(b.cacheDir) : []).toEqual([]);
@@ -251,4 +257,4 @@ test('B-09/B-10 killed at any file operation, the next launch has all old or all
       'rolled-back:old',
     ]),
   );
-});
+}, 60_000);

@@ -19,6 +19,22 @@ export function databaseIsSound(conn: SqlConnection): boolean {
   );
 }
 
+/** Full check of a database that is not in use. Anything that stops it from opening counts as unhealthy. */
+export function fileIsHealthy(open: (path: string) => SqlConnection, path: string): boolean {
+  try {
+    const conn = open(path);
+    try {
+      const sound = databaseIsSound(conn);
+      conn.get('PRAGMA wal_checkpoint(TRUNCATE)');
+      return sound;
+    } finally {
+      conn.close();
+    }
+  } catch {
+    return false;
+  }
+}
+
 /** ADR-016: raw prepared statements and batched transactions into a disposable database. */
 export function createStagingImporter(conn: SqlConnection) {
   migrate(conn);
