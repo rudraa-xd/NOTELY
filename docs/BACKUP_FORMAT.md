@@ -30,7 +30,7 @@ Plaintext stream = lines of JSON separated by `\n`, UTF-8, each line ≤ 4 MiB; 
 1. `{"t":"manifest","formatVersion":1,"schemaVersion":1,"createdAtUtcMs":…,"tables":{"<table>":{"rows":N},…}}` — lists **every exported table** in export order ([DATABASE.md §2](DATABASE.md#2-table-index)), including empty ones.
 2. Row records `{"t":"row","table":"<name>","d":{<column>:<value>,…}}`, tables in export order (parents before children), rows in primary-key order. `d` contains exactly the table's columns (names = DB columns, values are JSON number/string/null; booleans stored as 0/1). No BLOBs in v1.
 3. `{"t":"end","rows":<total>}` as the final record.
-Exported tables in v1: `folders, tags, notes, note_tags, tasks, habits, habit_schedule_versions, habit_checkins, planner_items, planner_completions, planner_exceptions, preferences`. **Never exported:** `device_state`, migration bookkeeping, FTS or other derived structures, DB key, app-lock/biometric material, notification IDs. `preferences` rows are limited to keys flagged portable in the registry ([SCHEMA.md §3](SCHEMA.md#3-preferences-registry-in-srccorecontractspreferencests-owner-io)); the reader additionally drops/rejects any non-portable key.
+Exported tables in schema version 1: `folders, tags, notes, note_tags, tasks, habits, habit_schedule_versions, habit_checkins, planner_items, planner_completions, planner_exceptions, preferences`. Schema version 2 adds `habit_archive_periods` between `habit_schedule_versions` and `habit_checkins`; a version 1 archive restores with that table empty. **Never exported:** `device_state`, migration bookkeeping, FTS or other derived structures, DB key, app-lock/biometric material, notification IDs. `preferences` rows are limited to keys flagged portable in the registry ([SCHEMA.md §3](SCHEMA.md#3-preferences-registry-in-srccorecontractspreferencests-owner-io)); the reader additionally drops/rejects any non-portable key.
 Export runs inside **one read transaction** (consistent snapshot) so manifest counts match rows.
 
 ## 5. Cryptography
@@ -40,7 +40,7 @@ Export runs inside **one read transaction** (consistent snapshot) so manifest co
 - All calls go through `CryptoPort`; no custom primitives; randomness from the library CSPRNG. Keys/buffers are wiped after use where the binding allows; JS strings cannot be wiped (documented residual risk).
 
 ## 6. Limits and bounds
-Validated **before** KDF or decryption work. Values are proposals pending S-1.
+Validated **before** KDF or decryption work. Final since 2026-12-24.
 | Item | Rule |
 |---|---|
 | File size | ≤ 512 MiB (else `NOT_A_BACKUP`/`INSUFFICIENT_STORAGE` as appropriate) |

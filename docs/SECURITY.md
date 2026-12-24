@@ -44,7 +44,7 @@ Design: [BACKUP_FORMAT.md](BACKUP_FORMAT.md). Key = Argon2id(passphrase, salt) �
 ## 7. Logs, clipboard, screenshots, exports
 - **Logs:** `core/logger` logs error codes and non-sensitive counters only; no note text, titles, passphrases, keys, file names of backups, or URIs. Release builds strip debug logging. Reviewed in PRs touching error paths; grep-based check in `npm run verify`.
 - **Clipboard:** no automatic copy anywhere; no pasting into logs. Passphrase fields allow paste (password managers) and set autofill hints appropriately. Clipboard auto-clear is not available/controllable in MVP; documented.
-- **Screenshots/recents:** `FLAG_SECURE` (candidate `expo-screen-capture`, needs approval) on passphrase and restore screens; extended to locked notes when implemented. Ordinary notes are not protected in MVP.
+- **Screenshots/recents:** `FLAG_SECURE` (`modules/notely-secure-window`, [ADR-022](DECISIONS.md#adr-022)) on passphrase and restore screens; extended to locked notes when implemented. Ordinary notes are not protected in MVP.
 - **Exported files:** the only export is the encrypted `.notelybak`; no plaintext export in MVP; cache copies of archives are deleted after use; the user is told that the destination is outside the app's protection.
 - **Temp files:** no plaintext temp files by design (staging DB is encrypted; plaintext only in memory).
 
@@ -60,7 +60,7 @@ Goal: gate UI access with device credential/biometrics (candidate `expo-local-au
 ## 10. Hidden and locked notes — design only (ADR-018)
 - **Hidden** = list-visibility flag only. UI must never describe it as secure.
 - **Locked** = content encrypted per note with an authenticated cipher via the approved `CryptoPort`; plaintext never stored; excluded from search previews and notifications; screenshots blocked while visible.
-- **Open design question for Phase 4 ADR:** key source. Option 1: per-note/vault passphrase (Argon2id) — portable across devices and backup-friendly. Option 2: Keystore-gated, auth-bound vault key — stronger device binding but **not portable**, so restoring to a new device would require a decrypted-in-archive export or key re-entry. The ADR must pick one and define backup behavior (locked notes exported as ciphertext with portable key material vs unlock-before-backup). No password vault in MVP.
+- **Key source (proposed in [ADR-023](DECISIONS.md#adr-023): option 1).** Option 1: per-note/vault passphrase (Argon2id) — portable across devices and backup-friendly. Option 2: Keystore-gated, auth-bound vault key — stronger device binding but **not portable**, so restoring to a new device would require a decrypted-in-archive export or key re-entry. Locked notes would be exported as ciphertext with their wrapped key. No password vault in MVP.
 
 ## 11. Network and permissions
 - Zero network calls at runtime. No analytics, crash reporters, remote config, fonts, images or push tokens.
@@ -69,15 +69,31 @@ Goal: gate UI access with device credential/biometrics (candidate `expo-local-au
 - Also review: exported components, `usesCleartextTraffic` (must be irrelevant/false), `debuggable=false`, deep link schemes.
 
 ## 12. Review checklist (Phase 5, and for every PR touching security paths)
-- [ ] Release manifest allowlist passes; `debuggable=false`; backups disabled and rules present
-- [ ] `cipher_version` fail-closed test, plaintext-refusal test, key never logged
-- [ ] Backup: round-trip, tamper, wrong passphrase, truncation, reorder, oversize params, interruption tests pass
-- [ ] No plaintext temp files (inspect app-private storage after export/restore on emulator)
-- [ ] No content in logs (grep + manual run with logcat open)
-- [ ] `npm audit` reviewed, install scripts reviewed, lockfile committed, licenses recorded
-- [ ] No secrets in repo (scan), no signing keys committed
-- [ ] UI copy complies with [BACKUP_RESTORE.md §9](BACKUP_RESTORE.md#9-ui-copy-rules)
-- [ ] Known limitations listed in README
+Reviewed on 2026-12-24 by the AI agent that wrote the code, on one emulator. A human review is still required.
+- [x] Release manifest allowlist passes; `debuggable=false`; backups disabled and rules present (the backup-manager run on Android 11 to 13 is open)
+- [x] `cipher_version` fail-closed test, plaintext-refusal test, key never logged
+- [x] Backup: round-trip, tamper, wrong passphrase, truncation, reorder, oversize params, interruption tests pass
+- [x] No plaintext temp files (inspect app-private storage after export/restore on emulator)
+- [x] No content in logs (grep + manual run with logcat open)
+- [x] `npm audit` reviewed: 29 findings from 6 advisories, all in build and test tools and none in the shipped app, not fixed ([§13](#13-dependency-risk-policy)); one production install script (`@parcel/watcher`, build tooling); lockfile committed; production licenses are MIT, ISC, BSD, Apache-2.0, MPL-2.0 (only `lightningcss`, a bundler tool) and similar permissive ones. The full legal check belongs to the license choice
+- [x] No secrets in repo (scan), no signing keys committed
+- [x] UI copy complies with [BACKUP_RESTORE.md §9](BACKUP_RESTORE.md#9-ui-copy-rules)
+- [x] Known limitations listed in README
 
 ## 13. Dependency risk policy
 Every dependency is justified in [TECH_STACK.md](TECH_STACK.md) (purpose, license, maintenance, alternative). Exact versions pinned; upgrades only via IO-approved PR with changelog review. Native modules and cryptography packages get extra scrutiny (publisher identity, repository activity, release cadence, open security issues). `npm ci` from the lockfile everywhere. No `postinstall` scripts from unreviewed packages. Prefer Expo-maintained modules where equivalent.
+
+**`npm audit` on 2026-12-24** (full tree: 24 moderate and 5 high; `--omit=dev`: 20 moderate). Every finding goes back to these six advisories:
+| Advisory | Package | How it gets in | Severity |
+|---|---|---|---|
+| [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) denial of service through a pattern | `minimatch` 10.2.6 and 9.0.9 | `expo → @expo/fingerprint`; `jest → … → test-exclude` | moderate |
+| [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4) `escape()` matches the wrong text | same | same | moderate |
+| [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) cancelling does not stop a file search | `glob` 10.5.0 | `babel-jest → babel-plugin-istanbul → test-exclude` | moderate |
+| [GHSA-qxr8-q827-836c](https://github.com/advisories/GHSA-qxr8-q827-836c) `ignore` patterns have no size limit | `glob` 13.0.7 | `jest → @jest/reporters`, `jest-config`, `jest-runtime` | moderate |
+| [GHSA-67mh-4wv8-2f99](https://github.com/advisories/GHSA-67mh-4wv8-2f99) development server answers any website | `esbuild` ≤ 0.24.2 | `drizzle-kit → @esbuild-kit/esm-loader → @esbuild-kit/core-utils` | moderate |
+| [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84) denial of service in the parser | `parse5` | `jest-expo → jest-environment-jsdom → jsdom` | high |
+
+- **Development only?** `jest`, `babel-jest`, `jest-expo` and `drizzle-kit` are `devDependencies`. npm still lists Jest under `--omit=dev` because `expo-router` names `@testing-library/react-native` as an optional peer. `@expo/fingerprint` is the only one that comes through a production dependency (`expo`), and it is a build-time tool.
+- **In the shipped app?** No. The production bundle was built with its source map: 1,936 files from 60 packages. `glob`, `minimatch`, `test-exclude`, `@expo/fingerprint`, `esbuild`, `parse5`, `jsdom`, Jest and `drizzle-kit` are not among them.
+- **Reachable during development?** The patterns come from this repository's own configuration, not from outside. `drizzle-kit generate` starts no server, and the jsdom environment is not used by this project's tests.
+- **Why not fixed:** npm offers only major downgrades (`expo` 52, `jest-expo` 47, `drizzle-kit` 0.18, `jest` 30.4). Look again at each dependency update.

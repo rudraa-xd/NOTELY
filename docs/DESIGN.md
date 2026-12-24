@@ -16,11 +16,11 @@ Calm and fast · low power (no heavy animation libraries, no continuous animatio
 | `border` | #D5D9E0 | #2C2F35 | dividers |
 | `primary` | #2F5BEA | #7C9BFF | primary actions |
 | `onPrimary` | #FFFFFF | #0E0F11 | text on primary |
-| `success` | #1E8E4E | #4CC38A | completed, streak |
-| `warning` | #B26A00 | #F0B34A | overdue backup, caution |
+| `success` | #177A41 | #4CC38A | completed, streak |
+| `warning` | #9A5B00 | #F0B34A | overdue backup, caution |
 | `danger` | #C62828 | #FF6B6B | destructive |
-| `priorityLow/Med/High` | #5C6BC0/#B26A00/#C62828 | tuned for dark | task priority (always with text/icon, never color alone) |
-Targets: text/background contrast ≥ 4.5:1, large text/icons ≥ 3:1.
+| `priorityLow/Med/High` | #4F5EB5/#9A5B00/#C62828 | #9FA8DA/#F0B34A/#FF6B6B | task priority (always with text/icon, never color alone) |
+Targets: text/background contrast ≥ 4.5:1, large text/icons ≥ 3:1. Checked by `src/design-system/__tests__/contrast.test.ts`. The first light values for `success` (#1E8E4E), `warning` (#B26A00) and `priorityLow` (#5C6BC0) were below 4.5:1 on some surfaces and were darkened on 2026-12-24.
 
 ## 3. Spacing, shape, elevation
 4-pt scale: `s0=0, s1=4, s2=8, s3=12, s4=16, s5=24, s6=32, s7=48`. Radii: `sm=6, md=12, lg=20, pill=999`. Minimum touch target 48 × 48 dp. Elevation: borders instead of shadows by default.
@@ -55,6 +55,7 @@ Labels for all controls, 48 dp targets, state not conveyed by color alone, suppo
 | `PLAINTEXT_DB_REFUSED` | "An unencrypted database was found. The app will not open it. Restore from a backup or erase and start fresh." |
 | `KEY_MISSING` | "This device no longer has the key for the stored data. Restore from a backup, or erase and start fresh." |
 | `MIGRATION_FAILED` | "The data could not be upgraded. Your data was not changed. Please update the app or restore from a backup." |
+| `RESTORE_RECOVERY_FAILED` | "A restore did not finish, and Notely could not open the data from before or after it. Nothing was deleted. Try again, or restart your phone." |
 Backup and restore wording is normative in [BACKUP_RESTORE.md §9](BACKUP_RESTORE.md#9-ui-copy-rules).
 
 ## 10. Backup screens (B)

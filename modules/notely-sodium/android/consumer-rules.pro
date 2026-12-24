@@ -1,0 +1,1 @@
+-keepclasseswithmembernames class app.notely.sodium.Native { native <methods>; }

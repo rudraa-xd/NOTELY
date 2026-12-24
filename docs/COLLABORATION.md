@@ -8,6 +8,8 @@ There are exactly **two developers**:
 - **Developer B** owns UI, navigation, design system, notes presentation, dashboard, planner/statistics presentation, backup screens, document-picker integration and local reminder UI/scheduling.
 "IO" is used throughout the docs as a **responsibility held by Dev A, never as a third person**. Each developer runs their own Antigravity install on their own Windows laptop; GitHub is for source control, review and docs only ([ADR-002](DECISIONS.md#adr-002)).
 
+**One exception, pull request 1 only:** the first complete build changes paths of both owners in one pull request and was made on a Mac ([ADR-021](DECISIONS.md#adr-021), **Proposed**). The review rule below is not part of the exception: Dev A reviews and approves it, and nothing is merged before that. Everything in this file applies unchanged to every other pull request.
+
 ### Two-person review rule (mandatory)
 | PR author | Reviews and approves | Integrates (merges) |
 |---|---|---|
