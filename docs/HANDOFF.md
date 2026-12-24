@@ -1,4 +1,29 @@
-# HANDOFF.md — Implementation handoff (migration-free start)
+# HANDOFF.md — Where the build stands
+
+> Updated: 2026-12-24 · Branch `claude/full-product-build` · Task status: [../TASKS.md](../TASKS.md) · Test evidence: [TESTING.md §8](TESTING.md#8-results)
+
+## State
+The app described in the PRD is built and runs on an Android emulator. Nothing is merged. The app lock and locked notes are designs only (ADR-018, ADR-023).
+
+## Needs a person
+1. **Review the pull request.** ADR-020 (libsodium module) was approved by Vasu, who reported that rudraa-xd agrees. ADR-021, ADR-022 and ADR-023 are proposals.
+2. **Test on real phones and older Android** (11, 12 and 13 are named in TESTING). Only one emulator image was available. The Android backup-manager test (B-19) and a reminder arriving in the finished app are part of this.
+3. **Run S-6 on both Windows laptops.** The build has only been run on macOS. CMake and the libsodium module are the parts to watch.
+4. **Release decisions:** app name, project license, release signing key (kept outside the repo), version 1.0.0. The current APK is signed with the debug key and is not for release.
+
+## Known gaps
+- Branch coverage of `backup/engine` is 85%, below the 90% target. Most of the rest is guards that tests cannot reach.
+- One run of `npm run test:tz` stopped early with a failure while another test run was active. Two repeats under the same conditions passed, so the cause is unknown. Look here first if it returns.
+- `npm audit` lists 20 moderate advisories, all from `glob` and `minimatch` under build tooling.
+- Search leaves out archived notes. The time between archiving and restoring a habit counts as missed days. A completed planner occurrence must be reopened before it can be skipped.
+- With 50,000 check-ins (20 habits over 7 years) Statistics takes about 2.5 seconds to fill on the emulator.
+
+## Start here as a developer
+README for setup, then `npm run verify`. Data code is in `features/*/data`, screens in `features/*/ui`, and `src/core/db/compose.ts` joins them. Screen tests run against the real services through `src/testing/app.tsx`.
+
+---
+
+# Original handoff (2026-12-16, kept for the ownership plan)
 
 > Owner: Dev A (IO) · Updated: 2026-12-16 · "Migration-free" = no released data exists; schema v1 and backup format v1 are baselines, no legacy migration is written. The migration framework, upcasters and tests are still built.
 > There are exactly **two developers**. Dev A also holds the Integration Owner (IO) responsibility. Nobody approves their own PR: Dev A/IO's PRs are approved by Dev B; Dev B's PRs are approved and integrated by Dev A/IO ([COLLABORATION.md §1](COLLABORATION.md#1-roles-two-people)).

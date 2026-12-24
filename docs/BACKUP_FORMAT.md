@@ -40,7 +40,7 @@ Export runs inside **one read transaction** (consistent snapshot) so manifest co
 - All calls go through `CryptoPort`; no custom primitives; randomness from the library CSPRNG. Keys/buffers are wiped after use where the binding allows; JS strings cannot be wiped (documented residual risk).
 
 ## 6. Limits and bounds
-Validated **before** KDF or decryption work. Values are proposals pending S-1.
+Validated **before** KDF or decryption work. Final since 2026-12-24.
 | Item | Rule |
 |---|---|
 | File size | ≤ 512 MiB (else `NOT_A_BACKUP`/`INSUFFICIENT_STORAGE` as appropriate) |

@@ -64,3 +64,33 @@ Fresh clone in a new short path → follow [TECH_STACK.md §5](TECH_STACK.md#5-b
 
 ## 7. Defect policy
 P0 data loss/security → blocks phase exit; P1 broken core flow → blocks release; others tracked in issues. Every fixed data/security bug gets a regression test.
+
+<a id="8-results"></a>
+## 8. Results
+Run on 2026-12-24 on macOS. "Device" is one emulator: `android-37.1`, arm64, 2 GB RAM, release build signed with the debug key.
+
+**Automated:** `npm run verify` passes with 153 tests in 27 suites. `npm run test:tz` passes 127 data tests in each of America/New_York, Asia/Kolkata and America/Santiago. Coverage (lines/branches): `backup/engine` 91/85 (branch target 90 **missed**), time 100/88 (branch target **missed**), stats 100/92, streaks 100/100, planner 100/96.
+
+| Tests | Result |
+|---|---|
+| B-01, B-02, B-05 to B-08, B-11, B-21, B-26, B-28, B-29 | automated, pass (B-11 with a synthetic old schema) |
+| B-14, B-22, B-23, B-27 | automated through the real screens, pass |
+| B-03 | pass: 5,001 notes (one of 200,000 characters) and 50,000 check-ins, 14 MB, staged in about 25 s, memory peak 375 MB |
+| B-04 | pass both ways: the app reproduces the vectors, and the reference library opens a file made by the app |
+| B-09 | automated with injected failures; not killed on the device |
+| B-10 | automated at every journal state; on the device killed during staging and twice around the swap: complete old data or complete new data each time |
+| B-12 | automated only; no real low-storage run |
+| B-13 | pass on a fresh install, in airplane mode, on the same emulator rather than a second one |
+| B-15 | pass: 50,000-row recovery backup made, other data restored, recovery backup restored |
+| B-16, B-18 | pass: no readable text or SQLite header in any app file |
+| B-17 | automated, pass; not provoked on the device |
+| B-19 | merged manifest checked; backup-manager run on Android 11 to 13 **not done** |
+| B-20 | pass, no `INTERNET` |
+| B-24 | pass for cancelling at the save step |
+| B-25 | pass: the app's log lines during restore contain no content, passphrase or path |
+| B-30 | 25 to 160 ms warm with 5,000 notes, first query after start 1,227 ms. Emulator with a debuggable build, so the mid-range phone result is **open** |
+
+**Also used on the device:** tasks, notes, folders, tags, habits, planner, statistics, search, erase all, dark theme, 200% text, on-screen keyboard, airplane mode. Notification permission and scheduling work; a reminder arriving was seen only in the S-4 spike app.
+
+**Clean clone (macOS):** `npm ci`, `expo-doctor` 20/20, prebuild identical to the working copy, verify, release APK and manifest audit all pass. Windows **not run**.
+

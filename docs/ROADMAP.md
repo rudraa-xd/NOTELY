@@ -2,6 +2,7 @@
 
 > Owner: A (IO) · Updated: 2026-12-16 · Checklist and status: [../TASKS.md](../TASKS.md) · Paths/owners: [COLLABORATION.md §3](COLLABORATION.md#3-file-ownership) · Test detail: [TESTING.md](TESTING.md)
 > **IO is Dev A's integration responsibility (no third person); every PR is approved by the other developer** ([COLLABORATION.md §1](COLLABORATION.md#1-roles-two-people)).
+> **2026-12-24:** the phases were built in order on one branch before review (ADR-021). Exit conditions that need a person, Windows or a phone are open in TASKS.md.
 > Rule: a phase starts only when the previous phase's **exit conditions** are met and recorded in CHANGELOG.md. Backup coverage is cumulative: every table added in a phase ships with serializer registration and round-trip tests in that phase.
 
 ## Dependency overview

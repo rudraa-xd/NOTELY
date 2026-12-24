@@ -3,6 +3,17 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Newest first. Every merged PR adds a line under *Unreleased*. Implementation history only; decisions go in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## [Unreleased]
+### Added (first complete build, 2026-12-24)
+- App: Today dashboard, tasks, notes (Markdown, folders, tags, pin, archive, autosave), habits (weekly schedules, streaks, history), weekly planner with repeats, statistics, search, settings, erase all.
+- Encrypted storage: SQLCipher behind a fail-closed gate, key in the Android Keystore, migration v1, blocked screens for a missing key or unreadable database.
+- Encrypted backup and restore: format v1, create, save, read back and verify; standalone verify; replace-all restore through an encrypted staging database with journal and rollback; recovery backup; local reminders.
+- `modules/notely-sodium` over official libsodium 1.0.22 (ADR-020) and `modules/notely-secure-window` (ADR-022).
+- Scripts: `verify`, `test:tz`, `check:native`, `audit:manifest`, `db:generate`.
+### Changed
+- Light colours for success, warning and low priority darkened to reach 4.5:1 contrast (DESIGN).
+- ADR-012 final (UUIDv7); ADR-020 to ADR-023 added.
+### Build record
+- 2026-12-24, macOS (arm64), Node 24.14.1, JDK 17: clean clone, `npm ci`, `expo-doctor` 20/20, prebuild identical to the working copy, `npm run verify` 153/153, release APK built and manifest audit passed.
 ### Changed (docs revision 2, 2026-12-16)
 - Roles: exactly two developers; IO is a responsibility of Dev A; two-person review rule (BRAIN, AGENTS, COLLABORATION, HANDOFF, CODEOWNERS, PR/issue templates, TASKS, DECISIONS ADR-014).
 - Backup reminders now count from `lastVerifiedAt ?? firstRunAt`; `lastExportAt` kept for reporting; added `unverifiedExport` to `BackupReminderState`; tests B-21, B-26, B-27 (API-CONTRACTS, BACKUP_RESTORE, ROADMAP, TESTING, PRD, ADR-008/009).
