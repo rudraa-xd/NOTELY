@@ -111,6 +111,7 @@ Commit `package-lock.json` and `.node-version`; `npm ci` only; both laptops run 
 | `JAVA_HOME is not set` / wrong Java | set `JAVA_HOME` to the recorded JDK; `java -version`; restart terminal |
 | Path too long / file not found during build | enable `LongPathsEnabled`, `git config core.longpaths true`, move repo to `C:\dev\ls` |
 | Gradle out-of-memory | raise `org.gradle.jvmargs` in user `gradle.properties`; close emulators during build |
+| Compiler stuck on `keccak1600_ref.c`, memory full | keep `-g1` for libsodium in `modules/notely-sodium/android/CMakeLists.txt` (NDK 27.1 compiler bug on `armeabi-v7a`) |
 | Emulator won't start / very slow | enable virtualization + Hypervisor Platform; use x86_64 images; cold boot AVD |
 | `adb` not recognized | add `%ANDROID_HOME%\platform-tools` to Path |
 | Device shows red "unable to load script" | `adb reverse tcp:8081 tcp:8081`; same Wi-Fi not required with reverse; check port 8081 free |

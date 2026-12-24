@@ -96,5 +96,7 @@ Run on 2026-12-24 and 2026-12-25 on macOS. "Device" is one emulator: `android-37
 
 **Also used on the device:** tasks, notes, folders, tags, habits, planner, statistics, search, erase all, dark theme, 200% text, on-screen keyboard, airplane mode. Notification permission and scheduling work; a reminder arriving was seen only in the S-4 spike app.
 
-**Clean clone (macOS, 2026-12-24, commit `5a6f505`, before the review fixes):** `npm ci`, `expo-doctor` 20/20, prebuild identical to the working copy, verify, release APK and manifest audit all pass. Windows **not run**.
+**Clean clone (macOS, 2026-12-25, commit `c20b0e2`):** `npm ci`, `expo-doctor` 20/20, clean prebuild, verify 182/182, `test:tz` 155/155 in three zones, release APK for all four ABIs, manifest and native configuration audits all pass. The same check at `0257fd0` failed at the release build, see [HANDOFF.md](HANDOFF.md#clean-clone-check-macos-2026-12-25).
+
+**Clean clone (macOS, 2026-12-24, commit `5a6f505`, before the review fixes, arm64 APK only):** `npm ci`, `expo-doctor` 20/20, prebuild identical to the working copy, verify, release APK and manifest audit all pass. Windows **not run**.
 

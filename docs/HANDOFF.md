@@ -17,9 +17,30 @@ The app described in the PRD is built and runs on an Android emulator. Nothing i
 
 **Checks on the final code (macOS, 2026-12-25):** `npm run verify` 182 of 182 tests in 28 suites; `npm run test:tz` 155 of 155 in each of three zones; `expo-doctor` 20/20; local release build (arm64, debug key), manifest audit and native configuration check pass. On the emulator: upgrade from schema 1, habit archive and return, damaged live database with a good rollback copy, both copies damaged, app killed between the two file moves of a restore, and backup files of schema 1 and 2 restored.
 
+## Clean-clone check (macOS, 2026-12-25)
+Each run used a fresh `git clone` from GitHub.
+
+| Step | `0257fd0` | `c20b0e2` (new clone) |
+|---|---|---|
+| `npm ci` | pass | pass |
+| `npm run verify` | 182 of 182, 28 suites | 182 of 182, 28 suites |
+| `npm run test:tz` | 155 of 155 in each of three zones | 155 of 155 in each of three zones |
+| `npx expo-doctor` | 20/20 | 20/20 |
+| `expo prebuild --platform android --clean` | pass, same files as the working copy | pass |
+| `gradlew clean assembleRelease --no-build-cache`, all four ABIs | **did not finish**, stopped by hand | pass in 128 s, 103 MB, debug key |
+| `audit:manifest`, `check:native` | not reached | pass, no `INTERNET` permission |
+
+- **What was wrong at `0257fd0`:** clang 18 from NDK 27.1 never finishes libsodium's `keccak1600_ref.c` for `armeabi-v7a` with full debug information, and takes more than 7 GB of memory. Earlier release builds were arm64 only, so this was not seen. `c20b0e2` builds libsodium with line tables only (`-g1`). The libsodium source is unchanged, and that file has the same machine code with `-g1` as with no debug information.
+- **On the emulator (Android 17, arm64) with the APK from `c20b0e2`:**
+  - Schema 1 to 2: data made with the previous build was kept after an in-place upgrade, and a habit archived before the upgrade shows its archived days correctly after it.
+  - Backups: a new schema 2 backup was created and read back; the schema 1 and schema 2 fixture files were both restored; a wrong passphrase was refused.
+  - SQLCipher: the live database file has no SQLite header or readable content, and `sqlite3` refuses it. This was read through a debuggable variant from the same clone, with identical native libraries and JavaScript.
+  - No crash entries.
+- **Not covered:** the `armeabi-v7a`, `x86` and `x86_64` libraries were built but never run.
+
 ## Release blockers (all open)
 1. **Approval by rudraa-xd (Dev A)** of the pull request and of ADR-020 to ADR-025.
-2. **A physical Android phone.** Nothing has been run on one. This includes a reminder arriving from the finished app and real low storage.
+2. **A physical Android phone.** Nothing has been run on one. A 32-bit ARM phone would also be the first run of that part of the APK. This includes a reminder arriving from the finished app and real low storage.
 3. **Older Android: 11, 12 and 13**, with the backup-manager test (B-19). Only one emulator image, Android 17, was available.
 4. **S-6 on both Windows laptops.** The build has only been run on one Mac. CMake and the libsodium module are the parts to watch.
 5. **Production signing.** No release key exists. The current APK is signed with the debug key and must not be published. Keep the key outside the repository.

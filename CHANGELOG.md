@@ -19,8 +19,11 @@ Format: [Keep a Changelog](https://keepachangelog.com). Newest first. Every merg
 - Search finds archived notes and labels them (PD-3).
 - `test:tz` runs every zone with its own cache and names a test file that does not load.
 - ADR-020 is Proposed again, because rudraa-xd's recorded review requested changes. ADR-021 states the limits of the one-off exception.
+### Fixed (clean-clone check)
+- Release builds that include 32-bit ARM never finished, because the NDK 27.1 compiler runs out of control on one libsodium file with full debug information. libsodium is now built with `-g1`.
 ### Build record
-- 2026-12-25, macOS (arm64), working copy: `npm run verify` 182/182, `test:tz` 155/155 in three zones, `expo-doctor` 20/20, arm64 release APK (debug key) built and manifest audit passed. Clean clone not repeated.
+- 2026-12-25, macOS (arm64), Node 24.14.1, JDK 17, commit `c20b0e2`: clean clone, `npm ci`, `expo-doctor` 20/20, clean prebuild, `npm run verify` 182/182, `test:tz` 155/155 in three zones, release APK for four ABIs (debug key), manifest and native configuration audits passed.
+- 2026-12-25, macOS (arm64), working copy: `npm run verify` 182/182, `test:tz` 155/155 in three zones, `expo-doctor` 20/20, arm64 release APK (debug key) built and manifest audit passed.
 - 2026-12-24, macOS (arm64), Node 24.14.1, JDK 17: clean clone, `npm ci`, `expo-doctor` 20/20, prebuild identical to the working copy, `npm run verify` 153/153, release APK built and manifest audit passed.
 ### Changed (docs revision 2, 2026-12-16)
 - Roles: exactly two developers; IO is a responsibility of Dev A; two-person review rule (BRAIN, AGENTS, COLLABORATION, HANDOFF, CODEOWNERS, PR/issue templates, TASKS, DECISIONS ADR-014).
