@@ -41,6 +41,9 @@ endif()
 # -O2 in every build type: an unoptimized Argon2id would make debug builds unusable.
 target_compile_options(sodium PRIVATE -O2 -fPIC -fvisibility=hidden -fno-strict-aliasing
   -fno-strict-overflow -fstack-protector -ffunction-sections -fdata-sections -w)
+# Line tables only. With full debug info, clang 18 from NDK 27.1 never finishes keccak1600_ref.c for
+# armeabi-v7a and takes all memory. The option changes debug info, not machine code.
+target_compile_options(sodium PRIVATE -g1)
 
 add_library(notely_sodium SHARED src/main/cpp/notely_sodium.c)
 target_compile_options(notely_sodium PRIVATE -O2 -Wall -Wextra -Werror -fvisibility=hidden -fstack-protector-strong)
