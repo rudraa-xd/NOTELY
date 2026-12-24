@@ -20,7 +20,6 @@ Dashboard · Tasks · Notes (folders, tags, search, pin, archive, Markdown basic
 - Reminders are approximate; Android decides the exact moment.
 - Notes are not a password vault, and nothing is hidden from someone using your unlocked phone.
 - Crossing time zones can repeat or skip a calendar day for habits.
-- Search leaves out archived notes.
 - Android only.
 
 ## Stack

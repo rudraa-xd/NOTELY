@@ -40,16 +40,20 @@ Device-only rows (`device_state`) are carried over from the live DB into staging
 `schemaVersion` < app's: rows are upcast in memory by the versioned upcasters before insert ([ADR-016](DECISIONS.md#adr-016)). `schemaVersion` > app's: refuse (`SCHEMA_NEWER_THAN_APP`, "update the app"). Every released schemaVersion keeps a fixture and a passing upcast test.
 
 ## 6. Interruption recovery
-Files (app-private): live `SQLite/app.db`; `restore/staging/app.db`; `restore/rollback/app.db`; `restore/journal.json` (`{v, planId, state, createdAt}`, written atomically via temp+rename, **no secrets**). All DB files are SQLCipher-encrypted; cache files are encrypted archives. Plaintext exists only in memory.
-**Activation (A):** (1) journal `ACTIVATING` → (2) close live DB, confirm WAL checkpointed, no `-wal/-shm` → (3) rename live → `rollback/` → (4) rename staging → live path → (5) journal `ACTIVATED_UNCONFIRMED` → (6) reopen via DbGate and run health check (cipher_version, key, `integrity_check`, `foreign_key_check`, schema == app) → pass: delete rollback, journal `CONFIRMED` then remove → fail: reverse renames, reopen old DB, return `RESTORE_ROLLED_BACK`.
-**Startup recovery (`RestoreRecovery`, runs before DbGate):**
-| Journal state found | Action |
+Files (app-private): live `SQLite/app.db`; `restore/staging/app.db`; `restore/rollback/app.db`; `restore/failed/app.db` (a live copy that failed its check); `restore/journal.json` (`{v, planId, state, createdAt}`, written atomically via temp+rename, **no secrets**). All DB files are SQLCipher-encrypted; cache files are encrypted archives. Plaintext exists only in memory.
+**Activation (A):** (1) remove any old `rollback/`, journal `ACTIVATING` → (2) close live DB, confirm WAL checkpointed, no `-wal/-shm` → (3) rename live → `rollback/` → (4) rename staging → live path → (5) journal `ACTIVATED_UNCONFIRMED` → (6) reopen via DbGate and run health check (cipher_version, key, `integrity_check`, `foreign_key_check`, schema == app) → pass: delete rollback, journal `CONFIRMED` then remove → fail: put the old data back as below, reopen it, return `RESTORE_ROLLED_BACK`; if the old copy does not pass either, keep every file and the journal and return `RESTORE_ACTIVATION_FAILED`.
+**Startup recovery (`RestoreRecovery`, runs before DbGate, [ADR-024](DECISIONS.md#adr-024)):** "healthy" means the file opens with the device key, migrates, and passes `integrity_check`, `foreign_key_check` and the schema check.
+| Found | Action |
 |---|---|
-| none | delete orphan `staging/`, `rollback/` leftovers only if journal absent **and** live DB opens |
-| `STAGING`, `STAGED` | delete staging; live DB untouched (restore must be redone; passphrase needed) |
-| `ACTIVATING` | if `rollback/app.db` exists → delete live path file, move rollback back (old data restored); else step 3 never happened → delete staging |
-| `ACTIVATED_UNCONFIRMED` | run health check on live DB: pass ⇒ finish cleanup; fail ⇒ roll back as above |
-| `CONFIRMED` | remove leftovers |
+| no rollback copy, no failed copy | no swap was under way: delete staging and journal; DbGate judges the live DB |
+| rollback copy, live DB healthy, journal not `ACTIVATING` | keep the live DB, delete the rollback copy |
+| rollback copy, and live DB missing, unhealthy or (`ACTIVATING`) never confirmed | **put the old data back**, if the rollback copy is healthy |
+| `ACTIVATING`, rollback copy unhealthy, live DB healthy | keep the live DB: it is the complete new data |
+| failed copy but no rollback copy | killed while putting the old data back: finish if the live DB is healthy |
+| no healthy copy | **blocked** (`RESTORE_RECOVERY_FAILED`): keep every file and the journal, do not run DbGate, create nothing. The next launch or "Try again" starts over |
+
+**Putting the old data back:** (1) check the rollback copy where it is → (2) move the live DB and its companions to `failed/` → (3) rename rollback → live → (4) check it again in place → (5) delete `failed/`. A kill at any step is finished by the next launch. The same steps run when activation fails while the app is open. "Erase and start fresh" also deletes staging, rollback, failed and journal.
+
 Cleanup deletes files; the DB key remains the cryptographic protection for remnants on flash storage (secure overwrite cannot be guaranteed on flash). Cache sweep on every launch removes `cache/backup/*` older than the current operation.
 
 ## 7. Storage calculation (no unconditional 2×)

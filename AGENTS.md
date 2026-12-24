@@ -5,7 +5,7 @@
 ## 0. Before writing any code
 1. Read [BRAIN.md](BRAIN.md), then [TASKS.md](TASKS.md), then the docs for the module you touch (table below). Read relevant contracts in [docs/API-CONTRACTS.md](docs/API-CONTRACTS.md) and relevant ADRs in [docs/DECISIONS.md](docs/DECISIONS.md).
 2. **Inspect the repository first** (list directories, open the files you will edit). Never assume a file, function, package or feature exists. Never invent implemented features; if the docs describe it but the repo does not contain it, it is not implemented.
-3. There are exactly two developers: **Dev A** (who also holds the Integration Owner / **IO** responsibility) and **Dev B**. Confirm which one you are working for (ask if unclear) and that every file you will change is owned by that developer ([ownership table](docs/COLLABORATION.md#3-file-ownership)). Files owned by someone else: do not edit; propose a change via a `contract/` PR or note it in your report.
+3. There are exactly two developers: **Dev A** (who also holds the Integration Owner / **IO** responsibility) and **Dev B**. Confirm which one you are working for (ask if unclear) and that every file you will change is owned by that developer ([ownership table](docs/COLLABORATION.md#3-file-ownership)). Files owned by someone else: do not edit; propose a change via a `contract/` PR or note it in your report. The only exception is pull request 1 and its review fixes (`claude/full-product-build`, [ADR-021](docs/DECISIONS.md#adr-021), Proposed).
 
 | Touching | Also read |
 |---|---|
@@ -28,7 +28,7 @@
 - **Cryptography**: never write or modify cryptographic primitives. Use only the approved library behind `CryptoPort`. If the candidate fails verification or an API is missing, **stop and report to IO**; do not pick an alternative.
 - New persistent table or column ⇒ update DATABASE.md, SCHEMA.md, backup registry, serializer and round-trip test **in the same PR** (backup coverage rule).
 - Dev B must not implement serialization, encryption or database access. Dev A must not implement screens.
-- Windows-first: commands are PowerShell; paths short; LF line endings.
+- Windows-first ([ADR-002](docs/DECISIONS.md#adr-002)): commands are PowerShell; paths short; LF line endings. macOS was used for pull request 1 only and does not replace the Windows checks (S-6).
 - Update documentation in the same PR whenever architecture, contracts, ownership, commands or current state change (BRAIN.md current state, TASKS.md, CHANGELOG.md).
 
 ## 2. Done means

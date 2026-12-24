@@ -1,21 +1,36 @@
 # HANDOFF.md — Where the build stands
 
-> Updated: 2026-12-24 · Branch `claude/full-product-build` · Task status: [../TASKS.md](../TASKS.md) · Test evidence: [TESTING.md §8](TESTING.md#8-results)
+> Updated: 2026-12-25 · Branch `claude/full-product-build` · Task status: [../TASKS.md](../TASKS.md) · Test evidence: [TESTING.md §8](TESTING.md#8-results)
 
 ## State
-The app described in the PRD is built and runs on an Android emulator. Nothing is merged. The app lock and locked notes are designs only (ADR-018, ADR-023).
+The app described in the PRD is built and runs on an Android emulator. Nothing is merged, and it is **not ready for release**. rudraa-xd reviewed pull request 1 on 2026-12-24 and requested changes. The answers are on the same branch and need a second review. The app lock and locked notes are designs only (ADR-018, ADR-023).
 
-## Needs a person
-1. **Review the pull request.** ADR-020 (libsodium module) was approved by Vasu, who reported that rudraa-xd agrees. ADR-021, ADR-022 and ADR-023 are proposals.
-2. **Test on real phones and older Android** (11, 12 and 13 are named in TESTING). Only one emulator image was available. The Android backup-manager test (B-19) and a reminder arriving in the finished app are part of this.
-3. **Run S-6 on both Windows laptops.** The build has only been run on macOS. CMake and the libsodium module are the parts to watch.
-4. **Release decisions:** app name, project license, release signing key (kept outside the repo), version 1.0.0. The current APK is signed with the debug key and is not for release.
+## Answers to the review of 2026-12-24
+| Request | Result |
+|---|---|
+| Startup could stay blocked with a good rollback copy on disk | Fixed ([ADR-024](DECISIONS.md#adr-024)). Startup tests run the real recovery and the real DbGate, with a kill at every file operation |
+| Archiving a habit and bringing it back made days look missed | Fixed ([ADR-025](DECISIONS.md#adr-025)), database schema version 2 with an upgrade from 1 |
+| Make the one-off workflow exception explicit | ADR-002, ADR-020, ADR-021, COLLABORATION, AGENTS and BRAIN now agree. ADR-020 to ADR-025 are all **Proposed** until rudraa-xd approves them |
+| Archived notes in search | Search finds them and labels them (PRD PD-3) |
+| `npm audit` details | Advisory IDs, paths and a check of the shipped bundle in [SECURITY.md §13](SECURITY.md#13-dependency-risk-policy) |
+| Intermittent time-zone failure | Investigated, **cause not found**, see Known gaps |
+
+**Checks on the final code (macOS, 2026-12-25):** `npm run verify` 182 of 182 tests in 28 suites; `npm run test:tz` 155 of 155 in each of three zones; `expo-doctor` 20/20; local release build (arm64, debug key), manifest audit and native configuration check pass. On the emulator: upgrade from schema 1, habit archive and return, damaged live database with a good rollback copy, both copies damaged, app killed between the two file moves of a restore, and backup files of schema 1 and 2 restored.
+
+## Release blockers (all open)
+1. **Approval by rudraa-xd (Dev A)** of the pull request and of ADR-020 to ADR-025.
+2. **A physical Android phone.** Nothing has been run on one. This includes a reminder arriving from the finished app and real low storage.
+3. **Older Android: 11, 12 and 13**, with the backup-manager test (B-19). Only one emulator image, Android 17, was available.
+4. **S-6 on both Windows laptops.** The build has only been run on one Mac. CMake and the libsodium module are the parts to watch.
+5. **Production signing.** No release key exists. The current APK is signed with the debug key and must not be published. Keep the key outside the repository.
+6. **Release decisions:** app name, project license, version 1.0.0.
 
 ## Known gaps
-- Branch coverage of `backup/engine` is 85%, below the 90% target. Most of the rest is guards that tests cannot reach.
-- One run of `npm run test:tz` stopped early with a failure while another test run was active. Two repeats under the same conditions passed, so the cause is unknown. Look here first if it returns.
-- `npm audit` lists 20 moderate advisories, all from `glob` and `minimatch` under build tooling.
-- Search leaves out archived notes. The time between archiving and restoring a habit counts as missed days. A completed planner occurrence must be reopened before it can be skipped.
+- Branch coverage is below the 90% target in `backup/engine` (85%) and `core/time` (88%). Line coverage is 92% and 100%.
+- **Time-zone run that failed once (2026-12-24).** What is known: the New York run ended with an error although all 125 tests it counted passed, and the suite had 127. So no test failed. A test file with two tests did not load, and `contrast.test.ts` is the only file with exactly two. `npm run verify` was running at the same time, and the output that names the file was not kept. It did not come back in 16 more overlapping runs, 7 of them with an empty cache and 6 right after source files were rewritten. The script now gives each zone its own cache, runs every zone and names a file that does not load. If it returns, start with `node_modules/.cache/test-tz/<zone>/report.json`.
+- Habits that were brought back from the archive under schema version 1 have already lost those dates. Version 1 was never released.
+- The 50,000-row restore was measured before these fixes and not repeated.
+- A completed planner occurrence must be reopened before it can be skipped.
 - With 50,000 check-ins (20 habits over 7 years) Statistics takes about 2.5 seconds to fill on the emulator.
 
 ## Start here as a developer

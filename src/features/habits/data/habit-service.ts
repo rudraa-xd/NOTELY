@@ -130,10 +130,12 @@ export function createHabitService({ conn, orm, time, newId }: ServiceContext): 
           .filter((d) => d.date >= start && d.date <= to)
           .map(({ date, weekday }) => {
             const archived = archivedDuring(h, a, date);
+            const done = checked.has(date);
             return {
               date,
-              scheduled: !archived && scheduledOn(h, v, date, weekday),
-              checked: checked.has(date),
+              // A check-in on an archived day was made before archiving, so that day still counts.
+              scheduled: (!archived || done) && scheduledOn(h, v, date, weekday),
+              checked: done,
               archived,
             };
           });

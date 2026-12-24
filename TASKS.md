@@ -2,7 +2,16 @@
 
 > Update status in the PR that completes the task. **IO = Dev A's integration responsibility (not a third person); every PR is approved by the other developer** ([docs/COLLABORATION.md](docs/COLLABORATION.md#1-roles-two-people)). Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked. Owners: A, B, IO. Task detail and acceptance criteria: [docs/ROADMAP.md](docs/ROADMAP.md).
 
-> **Status 2026-12-24** (branch `claude/full-product-build`, nothing merged). `[x]` means built, covered by automated tests and used on an Android emulator. `[~]` means the work is done but a human review, a Windows laptop, a physical phone or an older Android version is still needed. Details: [docs/HANDOFF.md](docs/HANDOFF.md).
+> **Status 2026-12-25** (branch `claude/full-product-build`, nothing merged). `[x]` means built, covered by automated tests and used on an Android emulator. `[~]` means the work is done but a human review, a Windows laptop, a physical phone or an older Android version is still needed. Details: [docs/HANDOFF.md](docs/HANDOFF.md).
+
+## Release blockers
+None of these is done. Details: [docs/HANDOFF.md](docs/HANDOFF.md#release-blockers-all-open).
+- [!] Approval by Dev A of pull request 1 and of ADR-020 to ADR-025 (review of 2026-12-24 requested changes; answers pushed)
+- [!] Tests on a physical Android phone
+- [!] Tests on Android 11, 12 and 13, with the backup-manager test (B-19)
+- [!] S-6 on both Windows laptops
+- [!] Production signing key and a release build signed with it
+- [!] App name, license, version 1.0.0
 
 ## Phase 0 — Architecture, contracts, documentation, spikes
 - [x] P0-01 (IO) Documentation package generated; architecture approved 2026-12-16 (docs revision 2)
@@ -49,7 +58,7 @@
 
 ## Phase 5 — Integration, optimization, security review, release
 - [~] P5-01 (A+B) Full regression + performance pass · [~] P5-02 (A) Security review checklist (SECURITY.md §12)
-- [ ] P5-03 (IO) Dependency/license audit, LICENSE choice, app name, release APK signing (local)
+- [ ] P5-03 (IO) Dependency/license audit (evidence in SECURITY.md §13), LICENSE choice, app name, release APK signing (local)
 - [~] P5-04 (A+B) Clean-clone release build on both laptops · [~] P5-05 (IO) README/docs final, tag `v1.0.0`
 
 ## Post-MVP backlog (not scheduled)

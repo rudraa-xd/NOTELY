@@ -15,6 +15,7 @@ SQLite via `expo-sqlite`, SQLCipher-encrypted ([ADR-010](DECISIONS.md#adr-010)),
 | `tasks` | exported | one-off tasks |
 | `habits` | exported | habit definitions |
 | `habit_schedule_versions` | exported | effective-dated weekday schedules |
+| `habit_archive_periods` | exported | one row per finished archive period of a habit |
 | `habit_checkins` | exported | one row per habit per completed day |
 | `planner_items` | exported | one-off/recurring planner activities and tasks |
 | `planner_completions` | exported | completed occurrences (history) |
@@ -22,7 +23,7 @@ SQLite via `expo-sqlite`, SQLCipher-encrypted ([ADR-010](DECISIONS.md#adr-010)),
 | `preferences` | exported | portable preferences (registry-controlled keys) |
 | `device_state` | device-only | device status: backup status, first run, notification and lock state |
 Not tables of the app model: Drizzle's migration bookkeeping table (device-only, never exported).
-Export order = dependency order: `folders, tags, notes, note_tags, tasks, habits, habit_schedule_versions, habit_checkins, planner_items, planner_completions, planner_exceptions, preferences`.
+Export order = dependency order: `folders, tags, notes, note_tags, tasks, habits, habit_schedule_versions, habit_archive_periods, habit_checkins, planner_items, planner_completions, planner_exceptions, preferences`.
 
 ## 3. Tables
 ### folders
@@ -41,6 +42,8 @@ Indexes: `idx_tasks_due (due_date)`, `idx_tasks_completed_date (completed_date)`
 `id` PK · `name` TEXT NOT NULL (1..80) · `description` TEXT NULL · `start_date` TEXT NOT NULL · `archived_on` TEXT NULL · `created_at` · `updated_at`.
 ### habit_schedule_versions
 `habit_id` → habits **CASCADE** · `effective_from` TEXT NOT NULL · `weekdays` INTEGER NOT NULL CHECK BETWEEN 1 AND 127 (Mon=bit0 … Sun=bit6) · PK(`habit_id`,`effective_from`). The schedule in force on date *d* = row with greatest `effective_from ≤ d`. Creating a habit inserts the first row with `effective_from = start_date`.
+### habit_archive_periods (schema version 2)
+`habit_id` → habits **CASCADE** · `archived_from` TEXT NOT NULL · `archived_until` TEXT NOT NULL, excluded, CHECK `archived_until > archived_from` · PK(`habit_id`,`archived_from`). Finished archive periods only; an open one is `habits.archived_on` ([ADR-025](DECISIONS.md#adr-025)).
 ### habit_checkins
 `habit_id` → habits **CASCADE** · `local_date` TEXT NOT NULL · `checked_at` INTEGER NOT NULL · PK(`habit_id`,`local_date`) · index `idx_checkins_date (local_date)`. Unchecking deletes the row.
 ### planner_items
@@ -63,14 +66,15 @@ Both: `item_id` → planner_items **CASCADE** · `local_date` TEXT NOT NULL · P
 | Archive note | sets `archived_at`; reversible |
 | Delete task | hard delete; its completion disappears from statistics (UI warns) |
 | Archive habit (default) | sets `archived_on`; history and schedule kept; stats stop at that date |
-| Delete habit | hard delete incl. check-ins and schedule versions (UI warns "history will be erased") |
+| Bring a habit back | stores the finished period in `habit_archive_periods`, clears `archived_on`; those days never count as scheduled |
+| Delete habit | hard delete incl. check-ins, schedule versions and archive periods (UI warns "history will be erased") |
 | End recurring planner item (default) | sets `end_date`; history kept |
 | Delete planner item | cascades completions and exceptions (UI warns) |
 | Week rollover | **no data changes ever** |
 | Erase all data | explicit destructive flow: close DB, delete DB file and DB key, re-run startup |
 
 ## 5. Migrations
-Drizzle-generated SQL migrations in `src/core/db/migrations/`, applied at startup in order inside a transaction. `schemaVersion` = number of the latest applied migration (v1 = initial schema), kept in SQLite's `PRAGMA user_version`; there is no bookkeeping table. Rules: forward-only; never edit an applied migration; migrations are deterministic and offline; every migration PR must (1) update this file and SCHEMA.md, (2) update the backup registry, (3) add an **upcaster** and fixture if an exported table changes ([ADR-016](DECISIONS.md#adr-016)), (4) pass the migration test from the previous fixture. "Migration-free handoff" means: no released data exists, so v1 is the baseline and no legacy migration is written now; the framework and tests still exist.
+Drizzle-generated SQL migrations in `src/core/db/migrations/`, applied at startup in order inside a transaction. `schemaVersion` = number of the latest applied migration (1 = initial schema, 2 = `habit_archive_periods`), kept in SQLite's `PRAGMA user_version`; there is no bookkeeping table. Rules: forward-only; never edit an applied migration; migrations are deterministic and offline; every migration PR must (1) update this file and SCHEMA.md, (2) update the backup registry, (3) add an **upcaster** and fixture if an exported table changes ([ADR-016](DECISIONS.md#adr-016)), (4) pass the migration test from the previous fixture. "Migration-free handoff" means: no released data exists, so v1 is the baseline and no legacy migration is written now; the framework and tests still exist.
 
 ## 6. Integrity checks
 After restore activation and on demand in Settings → Data: `PRAGMA integrity_check`, `PRAGMA foreign_key_check`, schema version equals app's.

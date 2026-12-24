@@ -55,6 +55,7 @@ Labels for all controls, 48 dp targets, state not conveyed by color alone, suppo
 | `PLAINTEXT_DB_REFUSED` | "An unencrypted database was found. The app will not open it. Restore from a backup or erase and start fresh." |
 | `KEY_MISSING` | "This device no longer has the key for the stored data. Restore from a backup, or erase and start fresh." |
 | `MIGRATION_FAILED` | "The data could not be upgraded. Your data was not changed. Please update the app or restore from a backup." |
+| `RESTORE_RECOVERY_FAILED` | "A restore did not finish, and Notely could not open the data from before or after it. Nothing was deleted. Try again, or restart your phone." |
 Backup and restore wording is normative in [BACKUP_RESTORE.md §9](BACKUP_RESTORE.md#9-ui-copy-rules).
 
 ## 10. Backup screens (B)

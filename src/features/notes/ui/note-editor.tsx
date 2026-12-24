@@ -205,7 +205,7 @@ function NoteOptions({
       />
       <SwitchRow
         label="Archive"
-        hint="Archived notes leave the list and search. Find them under Archived."
+        hint="Archived notes leave the list. Find them under Archived or with search."
         value={note.archivedAt !== null}
         onChange={(v) => void run(act(notes.setArchived(note.id, v)))}
       />

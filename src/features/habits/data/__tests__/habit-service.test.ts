@@ -188,3 +188,20 @@ test('several archive periods are all kept, and a same-day change of mind leaves
   const again = await value(f.habits.getHistory(h.id, { from: '2026-03-09', to: '2026-03-12' }));
   expect(scheduledDates(again)).toEqual(['2026-03-09', '2026-03-12']);
 });
+
+test('a day already done when the habit is archived keeps counting', async () => {
+  const f = createFixture();
+  const h = await value(f.habits.create({ name: 'Read', weekdays: DAILY }));
+  await value(f.habits.setCheckin(h.id, '2026-03-11', true));
+  const state = async () => [
+    await value(f.habits.getHistory(h.id, { from: '2026-03-11', to: '2026-03-11' })),
+    await value(f.stats.habitStreaks()),
+  ];
+  const [[day], streaks] = (await state()) as [object[], object[]];
+  expect(streaks).toEqual([{ habitId: h.id, current: 1, longest: 1 }]);
+  await value(f.habits.setArchived(h.id, true));
+  expect(await state()).toEqual([[{ ...day, archived: true }], streaks]);
+  f.goTo('2026-03-15');
+  await value(f.habits.setArchived(h.id, false));
+  expect(await state()).toEqual([[{ ...day, archived: true }], streaks]);
+});

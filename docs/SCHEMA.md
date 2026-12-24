@@ -20,6 +20,7 @@ Zod schemas (`IdSchema`, `LocalDateSchema` with calendar validity check, `Weekda
 | `Tag` | `tags` | | `PlannerCompletion` | `planner_completions` |
 | `Task` | `tasks` | | `PlannerException` | `planner_exceptions` |
 | `Habit` | `habits` | | `HabitScheduleVersion` | `habit_schedule_versions` |
+`habit_archive_periods` has no entity of its own: services read it to decide whether a day is archived.
 Preferences: `preferences` (portable) and `device_state` (device-only), see §3.
 
 **Naming rule (normative):** TypeScript entity properties use **camelCase** (`createdAt`, `folderId`, `dueDate`). SQLite table and column names use **snake_case** (`created_at`, `folder_id`, `due_date`; tables are plural snake_case, e.g. `habit_checkins`). **Repositories (Dev A) are the only place that maps between the two** (the Drizzle schema declares the TS property name and the SQL column name together). Contracts, services' public types and the UI see camelCase only; DATABASE.md, SQL and backup archive rows see snake_case only. Preference keys such as `backup.lastVerifiedAt` are dotted string keys and follow neither convention.
@@ -62,9 +63,10 @@ New keys must be added here and in the registry with an explicit `portable` flag
 
 ## 4. Derived rules
 Single definitions; none of these values is stored.
-- **Scheduled day (habit):** habit *h* is scheduled on *d* iff `startDate ≤ d`, (`archivedOn` null or `d < archivedOn`), and the weekday bit of *d* is set in the schedule version in force on *d*.
+- **Scheduled day (habit):** habit *h* is scheduled on *d* iff `startDate ≤ d`, *d* is not archived (or was checked in before archiving), and the weekday bit of *d* is set in the schedule version in force on *d*.
+- **Archived day (habit):** *d* is archived iff `archivedOn ≤ d` or *d* lies in a row of `habit_archive_periods` (`archived_from ≤ d < archived_until`). An archived day is not scheduled, cannot be checked in and neither extends nor breaks a streak. The one exception is a day that was already checked in when the habit was archived: it stays scheduled and done.
 - **Habit streak (current):** count of consecutive scheduled days, going backwards from today, that have a check-in. Today's scheduled day, if not yet checked, does not break the streak (it is skipped) until the day ends. Longest streak is computed over the full history.
-- **Consistency (range):** `doneScheduledDays / scheduledDays` for days in `[max(range.start, startDate), min(range.end, today, archivedOn−1)]`; defined as `null` when `scheduledDays = 0`.
+- **Consistency (range):** `doneScheduledDays / scheduledDays` for days in `[max(range.start, startDate), min(range.end, today)]`, archived days left out unless already done; defined as `null` when `scheduledDays = 0`.
 - **Weekly/monthly consistency:** same formula bucketed by weeks (display week-start preference) or calendar months.
 - **Daily completion count:** tasks with `completedDate = d` + planner completions at `d` + habit check-ins at `d`.
 - **Planner occurrence:** rule in [DATABASE.md §3 planner_items](DATABASE.md#planner_items), minus `planner_exceptions`, with completion = row in `planner_completions`.

@@ -5,7 +5,8 @@ import { code, value } from '@/core/db/testing/fixture';
 import { createDevice, dump, PASSPHRASE } from '../testing/harness';
 import { createReferenceCrypto } from '../testing/node-ports';
 
-const FIXTURE = join(__dirname, '../../../../../tests/fixtures/backup/android-f1-s1.notelybak');
+const fixture = (name: string) => join(__dirname, '../../../../../tests/fixtures/backup', name);
+const FIXTURE = fixture('android-f1-s1.notelybak');
 const FIXTURE_PASSPHRASE = 'correct horse battery';
 const devices: ReturnType<typeof createDevice>[] = [];
 afterEach(() => devices.splice(0).forEach((d) => d.destroy()));
@@ -30,6 +31,18 @@ test('B-04/B-08 a file written by native libsodium on Android restores through t
   expect(data.planner_items).toMatchObject([{ title: 'Gym' }]);
   expect(data.habit_archive_periods).toEqual([]); // schema 1 had none
   expect(data.notes).toMatchObject([{ body: 'Trip ideas\n- [x] book train\nsome **bold** text' }]);
+});
+
+test('B-08 a schema 2 file made on Android keeps its archive period', async () => {
+  const { app, cachePath } = await open(fs.readFileSync(fixture('android-f1-s2.notelybak')));
+  const staged = await value(app.service.stageRestore({ cachePath, passphrase: FIXTURE_PASSPHRASE }));
+  await value(app.service.activateRestore({ planId: staged.planId }));
+  const data = dump(app.conn());
+  expect(data.habits).toMatchObject([{ name: 'Morning walk', archived_on: null }]);
+  expect(data.habit_archive_periods).toMatchObject([
+    { archived_from: '2026-12-24', archived_until: '2026-12-28' },
+  ]);
+  expect(data.notes).toMatchObject([{ title: 'Old packing list', archived_at: expect.any(Number) }]);
 });
 
 test('damaged copies of the fixture are refused', async () => {
