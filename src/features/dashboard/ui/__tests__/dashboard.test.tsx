@@ -60,6 +60,14 @@ test('search covers notes, tasks, habits and plans', async () => {
   expect(await screen.findByText('Reading list')).toBeOnTheScreen();
   expect(screen.getByText('Read')).toBeOnTheScreen();
   expect(screen.queryByText('Gym')).toBeNull();
+
+  const [note] = await app.value(app.notes.search('Reading list'));
+  await app.value(app.notes.setArchived(note?.id ?? '', true));
+  await user.clear(screen.getByLabelText('Search everything'));
+  await user.type(screen.getByLabelText('Search everything'), 'reading l');
+  expect(await screen.findByText(/^Archived · /)).toBeOnTheScreen();
+  expect(screen.getByText('Reading list')).toBeOnTheScreen();
+
   await user.clear(screen.getByLabelText('Search everything'));
   await user.type(screen.getByLabelText('Search everything'), 'xyzzy');
   expect(await screen.findByText('Nothing found')).toBeOnTheScreen();

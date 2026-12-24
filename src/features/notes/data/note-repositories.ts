@@ -163,7 +163,11 @@ export function createNoteRepository({ conn, orm, time, newId }: ServiceContext)
       attempt(() => {
         const where = matches(parse(z.string().max(500), text));
         if (!where) return [];
-        return query(and(isNull(notes.archivedAt), where), parse(limit, opts?.limit ?? DEFAULT_LIMIT));
+        const max = parse(limit, opts?.limit ?? DEFAULT_LIMIT);
+        // PRD FR-3: archived notes are found too, but never push an active one out of the list.
+        const active = query(and(isNull(notes.archivedAt), where), max);
+        if (active.length === max) return active;
+        return [...active, ...query(and(isNotNull(notes.archivedAt), where), max - active.length)];
       }),
     // Pinning and archiving are not edits, so `updatedAt` keeps its place in the list.
     setPinned: (id, isPinned) =>

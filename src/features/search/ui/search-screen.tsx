@@ -106,7 +106,7 @@ export function SearchScreen() {
         </Section>
       ))}
       {data && groups.length === 0 && (
-        <EmptyState icon="search" title="Nothing found" body="Archived notes are not searched here." />
+        <EmptyState icon="search" title="Nothing found" body="Archived notes and habits are searched too." />
       )}
     </Screen>
   );

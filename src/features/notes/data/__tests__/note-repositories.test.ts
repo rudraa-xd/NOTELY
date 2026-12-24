@@ -59,6 +59,25 @@ test('search matches title and body and treats wildcards literally', async () =>
   expect(await hits('  ')).toEqual([]);
 });
 
+test('search finds archived notes after the active ones, within the same limit', async () => {
+  const f = createFixture();
+  const old = await value(f.notes.create({ title: 'Trip 2024' }));
+  await value(f.notes.setArchived(old.id, true));
+  await value(f.notes.setPinned(old.id, true));
+  f.clock.ms += 1;
+  await value(f.notes.create({ title: 'Trip 2025' }));
+  const found = async (limit?: number) =>
+    (await value(f.notes.search('trip', limit ? { limit } : {}))).map((n) => [
+      n.title,
+      n.archivedAt !== null,
+    ]);
+  expect(await found()).toEqual([
+    ['Trip 2025', false],
+    ['Trip 2024', true],
+  ]);
+  expect(await found(1)).toEqual([['Trip 2025', false]]);
+});
+
 test('deleting a folder keeps notes; deleting a tag keeps notes; names are unique ignoring case', async () => {
   const f = createFixture();
   const folder = await value(f.folders.create('Work'));
