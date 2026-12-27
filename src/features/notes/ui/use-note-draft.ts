@@ -19,6 +19,8 @@ export function useNoteDraft(initialId: string | undefined, folderId: string | n
   const [draft, setDraft] = useState<Draft>({ title: '', body: '' });
   const [ready, setReady] = useState(!initialId);
   const [error, setError] = useState<AppError | null>(null);
+  /** True while typed text has not reached the database. */
+  const [unsaved, setUnsaved] = useState(false);
   const id = useRef(initialId);
   const pending = useRef<Draft | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -54,6 +56,7 @@ export function useNoteDraft(initialId: string | undefined, folderId: string | n
         id.current = r.value.id;
         setNote(r.value);
         setError(null);
+        setUnsaved(pending.current !== null);
         refreshData();
       } else {
         pending.current ??= next; // keep the text and try again on the next change or close
@@ -69,9 +72,13 @@ export function useNoteDraft(initialId: string | undefined, folderId: string | n
         const next = { ...d, ...patch };
         if (id.current || next.title.trim() || next.body.trim()) {
           pending.current = next;
+          setUnsaved(true);
           clearTimeout(timer.current);
           timer.current = setTimeout(() => void flush(), SAVE_DELAY);
-        } else pending.current = null;
+        } else {
+          pending.current = null;
+          setUnsaved(false);
+        }
         return next;
       }),
     [flush],
@@ -93,5 +100,5 @@ export function useNoteDraft(initialId: string | undefined, folderId: string | n
     pending.current = null;
     clearTimeout(timer.current);
   }, []);
-  return { note, draft, ready, error, change, flush, reload, discard };
+  return { note, draft, ready, error, unsaved, change, flush, reload, discard };
 }

@@ -63,3 +63,11 @@ test('tags and folders narrow the list, and search looks inside the text', async
   await waitFor(() => expect(screen.queryByText('Report')).toBeNull());
   expect(screen.getByText('Garden')).toBeOnTheScreen();
 });
+
+test('the editor says when the note has been saved', async () => {
+  const user = userEvent.setup();
+  await show(app, <NoteEditor />);
+  expect(screen.queryByText('Saved')).toBeNull();
+  await user.type(screen.getByLabelText('Note text'), 'milk');
+  expect(await screen.findByText('Saved', undefined, { timeout: 3000 })).toBeOnTheScreen();
+});

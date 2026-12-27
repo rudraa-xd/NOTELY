@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { describeError, useAction, useQuery, useServices } from '@/core/services';
 import {
   Banner,
@@ -35,7 +35,10 @@ const TOOLS: { format: Format; icon: IconName; label: string }[] = [
 
 export function NoteEditor({ id, folderId }: { id?: string; folderId?: string }) {
   const { colors } = useTheme();
-  const { note, draft, ready, error, change, flush, reload, discard } = useNoteDraft(id, folderId ?? null);
+  const { note, draft, ready, error, unsaved, change, flush, reload, discard } = useNoteDraft(
+    id,
+    folderId ?? null,
+  );
   const [reading, setReading] = useState(!!id);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const [forced, setForced] = useState<{ start: number; end: number } | undefined>();
@@ -54,9 +57,10 @@ export function NoteEditor({ id, folderId }: { id?: string; folderId?: string })
       scroll={false}
       actions={
         <>
-          <IconButton
+          <Chip
             icon={reading ? 'edit-2' : 'eye'}
-            label={reading ? 'Edit note' : 'Read note'}
+            label={reading ? 'Edit' : 'Preview'}
+            hint={reading ? 'Edit note' : 'Read note'}
             onPress={() => setReading(!reading)}
           />
           <IconButton
@@ -144,9 +148,28 @@ export function NoteEditor({ id, folderId }: { id?: string; folderId?: string })
               paddingBottom: space.s2,
             }}
           >
-            {TOOLS.map((t) => (
-              <IconButton key={t.format} icon={t.icon} label={t.label} onPress={() => format(t.format)} />
-            ))}
+            {TOOLS.map((t) =>
+              t.format === 'heading' ? (
+                <Pressable
+                  key={t.format}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.label}
+                  onPress={() => format(t.format)}
+                  style={{ width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' }}
+                >
+                  <Text variant="heading">H</Text>
+                </Pressable>
+              ) : (
+                <IconButton key={t.format} icon={t.icon} label={t.label} onPress={() => format(t.format)} />
+              ),
+            )}
+            <Text
+              variant="caption"
+              color="textMuted"
+              style={{ flex: 1, alignSelf: 'center', textAlign: 'right', paddingRight: space.s2 }}
+            >
+              {unsaved ? 'Saving…' : note ? 'Saved' : ''}
+            </Text>
           </View>
         </>
       )}
