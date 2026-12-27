@@ -4,7 +4,7 @@ Format: [Keep a Changelog](https://keepachangelog.com). Newest first. Every merg
 
 ## [Unreleased]
 ### Changed
-- Smaller app: a smaller JavaScript bundle, long lists use less memory, and a documented ARM64-only build ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)).
+- The Notes and Tasks lists use less memory while scrolling. Added instructions for a smaller ARM64-only build; the universal build is unchanged ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)).
 - New brand identity: black, gray and orange in both themes, with an orange launcher icon and splash screen.
 - Quiet delete buttons use the destructive color.
 
