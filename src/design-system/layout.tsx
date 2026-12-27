@@ -246,6 +246,11 @@ export function Card({
   );
 }
 
+/** One glass surface around a group of rows. The rows themselves stay plain, so long lists cost no more. */
+export const Panel = ({ children }: { children: ReactNode }) => (
+  <Card style={{ paddingVertical: space.s1, gap: space.s0 }}>{children}</Card>
+);
+
 export function Section(p: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <View style={{ gap: space.s2 }}>
@@ -313,7 +318,7 @@ export const BrandAccent = () => (
 
 export const Divider = () => {
   const { colors } = useTheme();
-  return <View style={{ height: 1, backgroundColor: colors.border }} />;
+  return <View style={{ height: 1, backgroundColor: colors.glassBorder }} />;
 };
 
 export function EmptyState(p: {

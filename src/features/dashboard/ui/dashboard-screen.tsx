@@ -17,6 +17,7 @@ import {
   Section,
   Text,
   LoadError,
+  Panel,
   space,
   type IconName,
 } from '@/design-system';
@@ -32,15 +33,14 @@ function Rows({ title, items }: { title: string; items: { key: string; row: Reac
   if (items.length === 0) return null;
   return (
     <Section title={title}>
-      {/* One glass panel for the whole section; the rows themselves stay plain. */}
-      <Card style={{ paddingVertical: space.s1, gap: space.s0 }}>
+      <Panel>
         {items.map((x, i) => (
           <View key={x.key}>
             {i > 0 && <Divider />}
             {x.row}
           </View>
         ))}
-      </Card>
+      </Panel>
     </Section>
   );
 }

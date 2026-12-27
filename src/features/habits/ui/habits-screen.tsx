@@ -4,18 +4,28 @@ import { View } from 'react-native';
 import type { HabitDay } from '@/core/contracts';
 import { refreshData, useQuery, useServices, useToday } from '@/core/services';
 import { addDays, eachDay, formatLocalDate } from '@/core/time';
-import { Button, Divider, EmptyState, Fab, Screen, Section, WeekStrip, LoadError } from '@/design-system';
+import {
+  Button,
+  Divider,
+  EmptyState,
+  Fab,
+  Panel,
+  Screen,
+  Section,
+  WeekStrip,
+  LoadError,
+} from '@/design-system';
 import { HabitCheckRow } from './habit-check-row';
 
 const Rows = ({ days, date }: { days: HabitDay[]; date: string }) => (
-  <View>
+  <Panel>
     {days.map((d, i) => (
       <View key={d.habit.id}>
         {i > 0 && <Divider />}
         <HabitCheckRow day={d} date={date} />
       </View>
     ))}
-  </View>
+  </Panel>
 );
 
 export function HabitsScreen() {
