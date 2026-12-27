@@ -6,6 +6,8 @@ Format: [Keep a Changelog](https://keepachangelog.com). Newest first. Every merg
 ### Fixed
 - A screen that cannot load its data says so and offers "Try again", instead of looking empty.
 - An empty planner day takes one line, so today stays in view.
+- Erase all data is a red button in its own section.
+- Chips, text fields and calendar days have a touch target of at least 48 dp.
 
 ## First complete build (not released)
 ### Added (first complete build, 2026-12-24)
