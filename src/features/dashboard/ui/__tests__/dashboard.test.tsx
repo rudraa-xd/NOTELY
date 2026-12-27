@@ -35,6 +35,13 @@ test('FR-1 today shows overdue and due tasks, habits and plans, but not undated 
   expect(await screen.findByText('1 of 1 done')).toBeOnTheScreen();
 });
 
+test('an empty day says so once instead of once per section', async () => {
+  await show(app, <DashboardScreen />);
+  expect(await screen.findByText('Nothing due, planned or scheduled today.')).toBeOnTheScreen();
+  for (const t of ['Tasks', 'Habits', 'Planner'])
+    expect(screen.queryByRole('header', { name: t })).toBeNull();
+});
+
 test('after midnight the new day appears on the next refresh', async () => {
   await seed();
   await show(app, <DashboardScreen />);

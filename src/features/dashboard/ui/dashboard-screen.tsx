@@ -25,23 +25,20 @@ import { PlannerRow } from '@/features/planner/ui/planner-row';
 import { SearchAction } from '@/features/search/ui/search-action';
 import { TaskRow } from '@/features/tasks/ui/task-row';
 
-function Rows({ items, empty }: { items: { key: string; row: ReactNode }[] | undefined; empty: string }) {
-  if (!items) return null;
-  if (items.length === 0)
-    return (
-      <Text variant="bodySmall" color="textMuted">
-        {empty}
-      </Text>
-    );
+/** A section with nothing in it is left out, so an empty day stays quiet. */
+function Rows({ title, items }: { title: string; items: { key: string; row: ReactNode }[] }) {
+  if (items.length === 0) return null;
   return (
-    <View>
-      {items.map((x, i) => (
-        <View key={x.key}>
-          {i > 0 && <Divider />}
-          {x.row}
-        </View>
-      ))}
-    </View>
+    <Section title={title}>
+      <View>
+        {items.map((x, i) => (
+          <View key={x.key}>
+            {i > 0 && <Divider />}
+            {x.row}
+          </View>
+        ))}
+      </View>
+    </Section>
   );
 }
 
@@ -55,6 +52,18 @@ export function DashboardScreen() {
   const { data: week, error: weekError } = useQuery(() => stats.weeklyProgress(today), [today]);
   const { data: reminder } = useQuery(() => reminders.getState(), []);
   const { data: backup } = useQuery(() => deviceStatus.getBackupStatus(), []);
+
+  const taskItems = (due ? [...due.overdue, ...due.dueToday] : []).map((t) => ({
+    key: t.id,
+    row: <TaskRow task={t} today={today} />,
+  }));
+  const habitItems = (habitDays ?? [])
+    .filter((d) => d.scheduled)
+    .map((d) => ({ key: d.habit.id, row: <HabitCheckRow day={d} date={today} /> }));
+  const planItems = (plan ?? []).map((o) => ({
+    key: o.item.id,
+    row: <PlannerRow occurrence={o} onPress={() => setOpen(o)} />,
+  }));
 
   return (
     <Screen
@@ -106,35 +115,12 @@ export function DashboardScreen() {
         />
         <Chip icon="check" label="Check in" hint="Habit check-in" onPress={() => router.push('/habits')} />
       </ChipRow>
-      <Section title="Tasks">
-        <Rows
-          empty="Nothing due today."
-          items={
-            due &&
-            [...due.overdue, ...due.dueToday].map((t) => ({
-              key: t.id,
-              row: <TaskRow task={t} today={today} />,
-            }))
-          }
-        />
-      </Section>
-      <Section title="Habits">
-        <Rows
-          empty="No habits scheduled today."
-          items={habitDays
-            ?.filter((d) => d.scheduled)
-            .map((d) => ({ key: d.habit.id, row: <HabitCheckRow day={d} date={today} /> }))}
-        />
-      </Section>
-      <Section title="Planner">
-        <Rows
-          empty="Nothing planned today."
-          items={plan?.map((o) => ({
-            key: o.item.id,
-            row: <PlannerRow occurrence={o} onPress={() => setOpen(o)} />,
-          }))}
-        />
-      </Section>
+      <Rows title="Tasks" items={taskItems} />
+      <Rows title="Habits" items={habitItems} />
+      <Rows title="Planner" items={planItems} />
+      {due && habitDays && plan && taskItems.length + habitItems.length + planItems.length === 0 && (
+        <Text color="textMuted">Nothing due, planned or scheduled today.</Text>
+      )}
       {open && <OccurrenceSheet occurrence={open} onClose={() => setOpen(null)} />}
     </Screen>
   );
