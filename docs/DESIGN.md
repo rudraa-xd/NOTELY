@@ -5,30 +5,51 @@
 ## 1. Principles
 Calm and fast · low power (no heavy animation libraries, no continuous animations, dark theme friendly to OLED) · offline always (no remote assets/fonts; system font) · one primary action per screen · destructive actions are explicit and never one tap · honest security language (no "secure" for hidden notes; no "backup is safe") · thumb-reachable controls.
 
-## 2. Color tokens (semantic; light / dark)
+## 2. Brand and color tokens
+
+Approved brand values (`brand` in `tokens.ts`):
+
+| Name | Value |
+|---|---|
+| Brand orange | #E85002 |
+| Primary black | #000000 |
+| Light gray | #A7A7A7 |
+| White | #F9F9F9 |
+| Gray | #646464 |
+| Dark gray | #333333 |
+
+Brand gradient: #000000 → #C10801 → #F16001 → #D9C3AB. It appears once, as the short rule under the date on Today (`BrandAccent`). Never on cards or buttons, never behind text.
+
+The identity is dark-first: the dark theme is the reference and the light theme is designed alongside it. The theme still follows the system setting unless the user picks one.
+
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `bg` | #FFFFFF | #0E0F11 | screen background |
-| `surface` | #F4F5F7 | #17181B | cards, sheets |
-| `surfaceAlt` | #E9EBEF | #202226 | inputs, chips |
-| `text` | #14161A | #ECEEF1 | primary text |
-| `textMuted` | #565C66 | #A3A9B3 | secondary text |
-| `border` | #D5D9E0 | #2C2F35 | dividers |
-| `primary` | #2F5BEA | #7C9BFF | primary actions |
-| `onPrimary` | #FFFFFF | #0E0F11 | text on primary |
-| `success` | #177A41 | #4CC38A | completed, streak |
-| `warning` | #9A5B00 | #F0B34A | overdue backup, caution |
-| `danger` | #C62828 | #FF6B6B | destructive |
-| `priorityLow/Med/High` | #4F5EB5/#9A5B00/#C62828 | #9FA8DA/#F0B34A/#FF6B6B | task priority (always with text/icon, never color alone) |
-Targets: text/background contrast ≥ 4.5:1, large text/icons ≥ 3:1. Checked by `src/design-system/__tests__/contrast.test.ts`. The first light values for `success` (#1E8E4E), `warning` (#B26A00) and `priorityLow` (#5C6BC0) were below 4.5:1 on some surfaces and were darkened on 2026-12-24.
+| `bg` | #F9F9F9 | #000000 | screen background |
+| `surface` | #EFEFEF | #333333 | cards |
+| `surfaceAlt` | #E6E6E6 | #222222 | inputs, chips, tracks |
+| `elevated` | #F9F9F9 | #333333 | dialogs, sheets, selected segment |
+| `text` | #000000 | #F9F9F9 | primary text |
+| `textMuted` | #646464 | #A7A7A7 | secondary text |
+| `border` | #A7A7A7 | #646464 | borders, dividers |
+| `primary` | #E85002 | #E85002 | primary buttons, FAB, selected chips and days, checkboxes, progress, charts |
+| `onPrimary` | #000000 | #000000 | text on orange (white on orange is only 3.6:1) |
+| `primaryText` | #B23D00 | #FF7A33 | orange used as text: active tab, selected segment, quiet buttons |
+| `success` | #1B6E3C | #5FD08A | success messages |
+| `warning` | #755500 | #F2C94C | overdue backup, caution |
+| `danger` | #C10801 | #FF7A7A | destructive and error text, borders, quiet delete buttons |
+| `dangerFill` / `onDanger` | #C10801 / #F9F9F9 | same | filled destructive buttons |
+| `inverse` / `onInverse` | #333333 / #F9F9F9 | #F9F9F9 / #000000 | snackbar |
+| `priorityLow/Med/High` | #646464 / #755500 / #C10801 | #A7A7A7 / #F2C94C / #FF7A7A | task priority (always with text or icon, never color alone) |
+
+`surface`, `surfaceAlt`, `primaryText` and the semantic colors are tints or shades chosen for contrast. Targets: text ≥ 4.5:1 on every surface, indicators ≥ 3:1. Checked by `src/design-system/__tests__/contrast.test.ts`.
 
 ## 3. Spacing, shape, elevation
-4-pt scale: `s0=0, s1=4, s2=8, s3=12, s4=16, s5=24, s6=32, s7=48`. Radii: `sm=6, md=12, lg=20, pill=999`. Minimum touch target 48 × 48 dp. Elevation: borders instead of shadows by default.
+4-pt scale: `s0=0, s1=4, s2=8, s3=12, s4=16, s5=24, s6=32, s7=48`. Radii: `sm=6, md=10, lg=16, pill=999`. Minimum touch target 48 × 48 dp. Elevation: borders instead of shadows by default.
 
 ## 4. Typography (system font stack only)
 | Token | Size/Line | Weight |
 |---|---|---|
-| `display` | 28/34 | 700 |
+| `display` | 30/36 | 700 |
 | `title` | 22/28 | 600 |
 | `heading` | 18/24 | 600 |
 | `body` | 16/24 | 400 |
@@ -37,7 +58,7 @@ Targets: text/background contrast ≥ 4.5:1, large text/icons ≥ 3:1. Checked b
 Respect system font scaling up to 200% without clipping; no custom font files in MVP.
 
 ## 5. Components (design-system, B)
-`Screen`, `AppBar`, `Text`, `Button` (primary/secondary/danger/ghost), `IconButton`, `TextField` (with secure-entry + paste support), `Checkbox`, `Switch`, `SegmentedControl`, `Chip`, `ListItem`, `Card`, `ProgressBar`, `WeekStrip`, `HabitCheckRow`, `EmptyState`, `BottomSheet`, `Dialog`, `DestructiveConfirmDialog` (supports typed confirmation), `Banner` (info/warning/danger), `Snackbar`. Icons from a locally bundled set (no remote). Components are presentational: props in, callbacks out; no data access.
+`Screen`, `AppBar`, `Text`, `Button` (primary/secondary/danger/ghost/dangerQuiet), `BrandAccent`, `IconButton`, `TextField` (with secure-entry + paste support), `Checkbox`, `Switch`, `SegmentedControl`, `Chip`, `ListItem`, `Card`, `ProgressBar`, `WeekStrip`, `HabitCheckRow`, `EmptyState`, `BottomSheet`, `Dialog`, `DestructiveConfirmDialog` (supports typed confirmation), `Banner` (info/warning/danger), `Snackbar`. Icons from a locally bundled set (no remote). Components are presentational: props in, callbacks out; no data access.
 
 ## 6. Navigation
 Bottom tabs: **Today** (dashboard), **Tasks**, **Notes**, **Habits**, **Planner**; Statistics and Settings reachable from Today and a header action. Stack screens for editors and Backup & Restore. Back always returns to the prior context; no hidden gestures required.
