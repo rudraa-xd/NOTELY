@@ -40,6 +40,8 @@ export function TasksScreen() {
       floating={<Fab label="New task" onPress={() => router.push('/task/new')} />}
     >
       <FlatList
+        // The default keeps 21 screens of rows mounted, which costs memory on long lists.
+        windowSize={11}
         data={shown ?? []}
         keyExtractor={(t) => t.id}
         renderItem={({ item }) => <TaskRow task={item} today={today} />}
