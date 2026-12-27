@@ -1,58 +1,89 @@
 /** DESIGN.md sections 2 to 4. Screens never hardcode colors, sizes or fonts. */
+/** The approved brand values. Themes below are built from these; tints exist only for contrast. */
+export const brand = {
+  orange: '#E85002',
+  black: '#000000',
+  lightGray: '#A7A7A7',
+  white: '#F9F9F9',
+  gray: '#646464',
+  darkGray: '#333333',
+} as const;
+/** Used for one brand accent only, never behind text. */
+export const BRAND_GRADIENT = 'linear-gradient(90deg, #000000 0%, #C10801 35%, #F16001 68%, #D9C3AB 100%)';
+
 export interface Colors {
   bg: string;
   surface: string;
   surfaceAlt: string;
+  /** Dialogs and bottom sheets. */
+  elevated: string;
   text: string;
   textMuted: string;
   border: string;
+  /** Fills and indicators. */
   primary: string;
   onPrimary: string;
+  /** Orange that is readable as text on every surface. */
+  primaryText: string;
   success: string;
   warning: string;
   danger: string;
+  onDanger: string;
+  /** Snackbar. */
+  inverse: string;
+  onInverse: string;
   priorityLow: string;
   priorityMed: string;
   priorityHigh: string;
 }
-export const light: Colors = {
-  bg: '#FFFFFF',
-  surface: '#F4F5F7',
-  surfaceAlt: '#E9EBEF',
-  text: '#14161A',
-  textMuted: '#565C66',
-  border: '#D5D9E0',
-  primary: '#2F5BEA',
-  onPrimary: '#FFFFFF',
-  success: '#177A41',
-  warning: '#9A5B00',
-  danger: '#C62828',
-  priorityLow: '#4F5EB5',
-  priorityMed: '#9A5B00',
-  priorityHigh: '#C62828',
-};
 export const dark: Colors = {
-  bg: '#0E0F11',
-  surface: '#17181B',
-  surfaceAlt: '#202226',
-  text: '#ECEEF1',
-  textMuted: '#A3A9B3',
-  border: '#2C2F35',
-  primary: '#7C9BFF',
-  onPrimary: '#0E0F11',
-  success: '#4CC38A',
-  warning: '#F0B34A',
-  danger: '#FF6B6B',
-  priorityLow: '#9FA8DA',
-  priorityMed: '#F0B34A',
-  priorityHigh: '#FF6B6B',
+  bg: brand.black,
+  surface: brand.darkGray,
+  surfaceAlt: '#222222',
+  elevated: brand.darkGray,
+  text: brand.white,
+  textMuted: brand.lightGray,
+  border: brand.gray,
+  primary: brand.orange,
+  onPrimary: brand.black,
+  primaryText: '#FF7A33',
+  success: '#5FD08A',
+  warning: '#F2C94C',
+  danger: '#FF7A7A',
+  onDanger: brand.black,
+  inverse: brand.white,
+  onInverse: brand.black,
+  priorityLow: brand.lightGray,
+  priorityMed: '#F2C94C',
+  priorityHigh: '#FF7A7A',
+};
+export const light: Colors = {
+  bg: brand.white,
+  surface: '#EFEFEF',
+  surfaceAlt: '#E6E6E6',
+  elevated: brand.white,
+  text: brand.black,
+  textMuted: brand.gray,
+  border: brand.lightGray,
+  primary: brand.orange,
+  onPrimary: brand.black,
+  primaryText: '#B23D00',
+  success: '#1B6E3C',
+  warning: '#755500',
+  danger: '#C10801',
+  onDanger: brand.white,
+  inverse: brand.darkGray,
+  onInverse: brand.white,
+  priorityLow: brand.gray,
+  priorityMed: '#755500',
+  priorityHigh: '#C10801',
 };
 export const space = { s0: 0, s1: 4, s2: 8, s3: 12, s4: 16, s5: 24, s6: 32, s7: 48 } as const;
-export const radius = { sm: 6, md: 12, lg: 20, pill: 999 } as const;
+export const radius = { sm: 6, md: 10, lg: 16, pill: 999 } as const;
 export const TOUCH = 48;
 export const type = {
-  display: { fontSize: 28, lineHeight: 34, fontWeight: '700' },
-  title: { fontSize: 22, lineHeight: 28, fontWeight: '600' },
+  display: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.5 },
+  title: { fontSize: 22, lineHeight: 28, fontWeight: '600', letterSpacing: -0.25 },
   heading: { fontSize: 18, lineHeight: 24, fontWeight: '600' },
   body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
   bodySmall: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
