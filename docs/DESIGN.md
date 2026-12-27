@@ -22,6 +22,12 @@ Logo ("Tick N"): an N whose last stroke rises like a tick, brand orange, round c
 
 Brand gradient: #000000 → #C10801 → #F16001 → #D9C3AB. It appears once, as the short rule under the date on Today (`BrandAccent`). Never on cards or buttons, never behind text.
 
+### Visual direction: dark liquid glass
+Translucent layers over the screen background, a thin border, a light sheen along the top edge, and one static orange glow at the top of each screen. Orange marks only the selected state and the main action. The light theme uses the same layers in white.
+
+- One recipe, `glass(colors)` in `tokens.ts`, for cards, panels, chips, secondary buttons, the tab bar and segmented tracks. Dialogs and bottom sheets are solid (`elevated`) with the same border and sheen, so text never sits over a scrim.
+- No blur, images or looping animation. Rows in lists stay plain; a section gets one `Panel`, and the Notes and Tasks lists have none.
+
 The identity is dark-first: the dark theme is the reference and the light theme is designed alongside it. The theme still follows the system setting unless the user picks one.
 
 | Token | Light | Dark | Use |
@@ -29,7 +35,11 @@ The identity is dark-first: the dark theme is the reference and the light theme 
 | `bg` | #F9F9F9 | #000000 | screen background |
 | `surface` | #EFEFEF | #333333 | cards |
 | `surfaceAlt` | #E6E6E6 | #222222 | inputs, chips, tracks |
-| `elevated` | #F9F9F9 | #333333 | dialogs, sheets, selected segment |
+| `elevated` | #F9F9F9 | #111111 | dialogs and sheets |
+| `glass` / `glassBorder` | white 72% / black 9% | white 8% / white 14% | glass surfaces and their edge |
+| `highlight` | white 90% | white 6% | sheen on a surface's top edge |
+| `glow` | orange 10% | orange 16% | ambient light at the top of a screen |
+| `accentGlass` | orange 13% | orange 24% | capsule behind the selected tab or segment |
 | `text` | #000000 | #F9F9F9 | primary text |
 | `textMuted` | #646464 | #A7A7A7 | secondary text |
 | `border` | #A7A7A7 | #646464 | borders, dividers |
@@ -43,10 +53,10 @@ The identity is dark-first: the dark theme is the reference and the light theme 
 | `inverse` / `onInverse` | #333333 / #F9F9F9 | #F9F9F9 / #000000 | snackbar |
 | `priorityLow/Med/High` | #646464 / #755500 / #C10801 | #A7A7A7 / #F2C94C / #FF7A7A | task priority (always with text or icon, never color alone) |
 
-`surface`, `surfaceAlt`, `primaryText` and the semantic colors are tints or shades chosen for contrast. Targets: text ≥ 4.5:1 on every surface, indicators ≥ 3:1. Checked by `src/design-system/__tests__/contrast.test.ts`.
+`surface`, `surfaceAlt`, `primaryText` and the semantic colors are tints or shades chosen for contrast. Targets: text ≥ 4.5:1 on every surface, indicators ≥ 3:1. Checked by `src/design-system/__tests__/contrast.test.ts`, including text on glass over the glow and the sheen.
 
 ## 3. Spacing, shape, elevation
-4-pt scale: `s0=0, s1=4, s2=8, s3=12, s4=16, s5=24, s6=32, s7=48`. Radii: `sm=6, md=10, lg=16, pill=999`. Minimum touch target 48 × 48 dp. Elevation: borders instead of shadows by default.
+4-pt scale: `s0=0, s1=4, s2=8, s3=12, s4=16, s5=24, s6=32, s7=48`. Radii: `sm=6, md=12, lg=20, xl=28, pill=999`. Minimum touch target 48 × 48 dp. Elevation: borders instead of shadows by default; only the FAB casts a soft orange shadow.
 
 ## 4. Typography (system font stack only)
 | Token | Size/Line | Weight |
@@ -60,13 +70,15 @@ The identity is dark-first: the dark theme is the reference and the light theme 
 Respect system font scaling up to 200% without clipping; no custom font files in MVP.
 
 ## 5. Components (design-system, B)
-`Screen`, `AppBar`, `Text`, `Button` (primary/secondary/danger/ghost/dangerQuiet), `BrandAccent`, `IconButton`, `TextField` (with secure-entry + paste support), `Checkbox`, `Switch`, `SegmentedControl`, `Chip`, `ListItem`, `Card`, `ProgressBar`, `WeekStrip`, `HabitCheckRow`, `EmptyState`, `BottomSheet`, `Dialog`, `DestructiveConfirmDialog` (supports typed confirmation), `Banner` (info/warning/danger), `Snackbar`. Icons from a locally bundled set (no remote). Components are presentational: props in, callbacks out; no data access.
+`Screen`, `AppBar`, `Text`, `Button` (primary/secondary/danger/ghost/dangerQuiet), `BrandAccent`, `IconButton`, `TextField` (with secure-entry + paste support), `Checkbox`, `Switch`, `SegmentedControl`, `Chip`, `ListItem`, `Card`, `ProgressBar`, `WeekStrip`, `HabitCheckRow`, `EmptyState`, `BottomSheet`, `Dialog`, `DestructiveConfirmDialog` (supports typed confirmation), `Banner` (info/warning/danger), `Snackbar`, `Panel`, `GlassTabBar`, `PressableScale`. Icons from a locally bundled set (no remote). Components are presentational: props in, callbacks out; no data access.
 
 ## 6. Navigation
-Bottom tabs: **Today** (dashboard), **Tasks**, **Notes**, **Habits**, **Planner**; Statistics and Settings reachable from Today and a header action. Stack screens for editors and Backup & Restore. Back always returns to the prior context; no hidden gestures required.
+A floating glass tab bar; its capsule springs to the selected tab. It hides while the keyboard is open. Tabs: **Today** (dashboard), **Tasks**, **Notes**, **Habits**, **Planner**; Statistics and Settings reachable from Today and a header action. Stack screens for editors and Backup & Restore. Back always returns to the prior context; no hidden gestures required.
 
 ## 7. Interaction rules
 Optimistic UI only for check-ins/toggles with rollback on error; every list has an empty state; loading states for any operation > 300 ms; long operations (backup/restore) show progress, allow cancel where safe, and keep the screen awake only while running; error messages use plain language and map `AppError.code` to fixed copy (no raw messages).
+
+**Motion:** the tab capsule and segment thumb spring to the new choice, and buttons, chips, cards and the FAB shrink slightly while pressed. All of it runs on the native driver only when touched, and is off with reduced motion.
 
 ## 8. Accessibility
 Labels for all controls, 48 dp targets, state not conveyed by color alone, supports TalkBack navigation order, reduced motion respected, focus management in dialogs.
