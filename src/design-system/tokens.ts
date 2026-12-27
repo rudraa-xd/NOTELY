@@ -109,7 +109,7 @@ export const light: Colors = {
   rim: '#FFFFFF',
   glow: 'rgba(232,80,2,0.16)',
   glowDeep: 'rgba(193,8,1,0.09)',
-  bar: 'rgba(255,255,255,0.92)',
+  bar: 'rgba(255,255,255,0.95)',
   accentGlass: 'rgba(232,80,2,0.13)',
 };
 export const space = { s0: 0, s1: 4, s2: 8, s3: 12, s4: 16, s5: 24, s6: 32, s7: 48 } as const;
