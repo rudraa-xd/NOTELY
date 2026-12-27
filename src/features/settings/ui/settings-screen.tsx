@@ -5,7 +5,6 @@ import {
   Button,
   Card,
   DestructiveConfirmDialog,
-  Divider,
   Icon,
   ListItem,
   Screen,
@@ -58,12 +57,6 @@ export function SettingsScreen({ onErase }: { onErase: () => Promise<void> }) {
             title="Backup and restore"
             subtitle={COPY.androidBackup}
             onPress={() => router.push('/backup')}
-            trailing={<Icon name="chevron-right" color="textMuted" />}
-          />
-          <Divider />
-          <ListItem
-            title="Statistics"
-            onPress={() => router.push('/stats')}
             trailing={<Icon name="chevron-right" color="textMuted" />}
           />
         </Card>

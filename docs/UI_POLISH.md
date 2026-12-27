@@ -6,11 +6,11 @@
 1. *(Done)* **Load and error states.** List screens read only `data` from `useQuery`, so a failed load has no message. Show a short message with "Try again".
 2. *(Done)* **Planner.** Seven "Nothing planned" blocks push today below the fold. Collapse empty days to one line and open the week at today.
 3. *(Done)* **Erase all data** looks like an ordinary link. Give it the danger colour and space from the rows above.
-4. *(In review; TalkBack not yet listened to)* **Accessibility pass.** Run TalkBack over the five tabs, the note editor and restore. Check the names of the editor toolbar buttons and the week strips, and that touch targets are at least 48 dp.
+4. *(Done; TalkBack not yet listened to)* **Accessibility pass.** Run TalkBack over the five tabs, the note editor and restore. Check the names of the editor toolbar buttons and the week strips, and that touch targets are at least 48 dp.
 
 ## Second: screen by screen
-5. **Dashboard and navigation.** Tighten the empty Today view (three "nothing" lines), and keep one way into Statistics and Settings each.
-6. **Task and habit rows.** Show a priority label only when it is not Medium, and keep the amber colour for overdue or high priority. Give habit rows a small view of the week.
+5. *(In review)* **Dashboard and navigation.** Tighten the empty Today view (three "nothing" lines), and keep one way into Statistics and Settings each.
+6. *(In review)* **Task and habit rows.** Show a priority label only when it is not Medium, and keep the amber colour for overdue or high priority. Give habit rows a small view of the week.
 7. **Notes editor.** Label the heading button "H" instead of "#", make the read/edit switch clearer, and show that the note is saved.
 8. **Empty states.** Use one pattern: icon, one sentence, one button. Habits has a button; Tasks and Notes only say where to tap.
 9. **Statistics.** Add weekday labels and a value to the chart, and say what the bars count.

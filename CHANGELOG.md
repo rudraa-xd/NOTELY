@@ -8,6 +8,8 @@ Format: [Keep a Changelog](https://keepachangelog.com). Newest first. Every merg
 - An empty planner day takes one line, so today stays in view.
 - Erase all data is a red button in its own section.
 - Chips, text fields and calendar days have a touch target of at least 48 dp.
+- An empty Today view says so once. Statistics opens from Today, no longer also from Settings.
+- Habit rows show the last seven days. Task rows name only low and high priority.
 
 ## First complete build (not released)
 ### Added (first complete build, 2026-12-24)
