@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import type { PlannerOccurrence } from '@/core/contracts';
-import { useQuery, useServices, useToday } from '@/core/services';
+import { refreshData, useQuery, useServices, useToday } from '@/core/services';
 import { formatLocalDate } from '@/core/time';
 import {
   Banner,
@@ -16,6 +16,7 @@ import {
   Screen,
   Section,
   Text,
+  LoadError,
 } from '@/design-system';
 import { describeOverdue } from '@/features/backup/ui/copy';
 import { HabitCheckRow } from '@/features/habits/ui/habit-check-row';
@@ -48,10 +49,10 @@ export function DashboardScreen() {
   const { tasks, habits, planner, stats, reminders, deviceStatus } = useServices();
   const today = useToday();
   const [open, setOpen] = useState<PlannerOccurrence | null>(null);
-  const { data: due } = useQuery(() => tasks.listToday(), [today]);
-  const { data: habitDays } = useQuery(() => habits.listForDate(today), [today]);
-  const { data: plan } = useQuery(() => planner.getRange(today, today), [today]);
-  const { data: week } = useQuery(() => stats.weeklyProgress(today), [today]);
+  const { data: due, error: dueError } = useQuery(() => tasks.listToday(), [today]);
+  const { data: habitDays, error: habitDaysError } = useQuery(() => habits.listForDate(today), [today]);
+  const { data: plan, error: planError } = useQuery(() => planner.getRange(today, today), [today]);
+  const { data: week, error: weekError } = useQuery(() => stats.weeklyProgress(today), [today]);
   const { data: reminder } = useQuery(() => reminders.getState(), []);
   const { data: backup } = useQuery(() => deviceStatus.getBackupStatus(), []);
 
@@ -68,6 +69,7 @@ export function DashboardScreen() {
       }
     >
       <Text color="textMuted">{formatLocalDate(today, 'EEEE, d MMMM')}</Text>
+      {(dueError || habitDaysError || planError || weekError) && <LoadError onRetry={refreshData} />}
       {reminder?.overdue && backup && (
         <Banner
           tone="warning"
@@ -80,7 +82,11 @@ export function DashboardScreen() {
           Habits this week
         </Text>
         <Text variant="heading">
-          {week?.ratio == null ? 'Nothing scheduled yet' : `${week.done} of ${week.scheduled} done`}
+          {weekError && !week
+            ? 'Not available'
+            : week?.ratio == null
+              ? 'Nothing scheduled yet'
+              : `${week.done} of ${week.scheduled} done`}
         </Text>
         <ProgressBar value={week?.ratio ?? null} label="Habits this week" />
       </Card>

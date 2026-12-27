@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { useDeferredValue, useState } from 'react';
 import { View } from 'react-native';
-import { useQuery, useServices, useToday } from '@/core/services';
+import { refreshData, useQuery, useServices, useToday } from '@/core/services';
 import { addDays, formatLocalDate } from '@/core/time';
-import { Divider, EmptyState, ListItem, Screen, Section, TextField } from '@/design-system';
+import { Divider, EmptyState, ListItem, Screen, Section, TextField, LoadError } from '@/design-system';
 import { NoteRow } from '@/features/notes/ui/note-row';
 import { TaskRow } from '@/features/tasks/ui/task-row';
 
@@ -16,7 +16,7 @@ export function SearchScreen() {
   const today = useToday();
   const [text, setText] = useState('');
   const needle = useDeferredValue(text.trim());
-  const { data } = useQuery(async () => {
+  const { data, error } = useQuery(async () => {
     if (!needle) return { ok: true as const, value: null };
     const lower = needle.toLocaleLowerCase();
     const has = (...fields: (string | null)[]) => fields.some((f) => f?.toLocaleLowerCase().includes(lower));
@@ -93,6 +93,7 @@ export function SearchScreen() {
         autoCorrect={false}
         returnKeyType="search"
       />
+      {error && <LoadError onRetry={refreshData} />}
       {groups.map((g) => (
         <Section key={g.title} title={g.title}>
           <View>
@@ -105,7 +106,7 @@ export function SearchScreen() {
           </View>
         </Section>
       ))}
-      {data && groups.length === 0 && (
+      {data && !error && groups.length === 0 && (
         <EmptyState icon="search" title="Nothing found" body="Archived notes and habits are searched too." />
       )}
     </Screen>

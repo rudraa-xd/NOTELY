@@ -2,8 +2,8 @@ import { router } from 'expo-router';
 import { FlatList, View } from 'react-native';
 import { create } from 'zustand';
 import type { Task } from '@/core/contracts';
-import { useQuery, useServices, useToday } from '@/core/services';
-import { Chip, Divider, EmptyState, Fab, Screen, space } from '@/design-system';
+import { refreshData, useQuery, useServices, useToday } from '@/core/services';
+import { Chip, Divider, EmptyState, Fab, Screen, space, LoadError } from '@/design-system';
 import { SearchAction } from '@/features/search/ui/search-action';
 import { TaskRow } from './task-row';
 
@@ -24,7 +24,7 @@ export function TasksScreen() {
   const { tasks } = useServices();
   const today = useToday();
   const { filter, setFilter } = useTaskFilter();
-  const { data } = useQuery<Task[]>(() => {
+  const { data, error } = useQuery<Task[]>(() => {
     if (filter === 'today') return tasks.list({ dueOn: today });
     if (filter === 'overdue') return tasks.list({ completed: false, dueBefore: today });
     return tasks.list({ completed: filter === 'done' });
@@ -46,20 +46,23 @@ export function TasksScreen() {
         ItemSeparatorComponent={Divider}
         contentContainerStyle={{ paddingHorizontal: space.s4, paddingBottom: 96 }}
         ListHeaderComponent={
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s2, paddingVertical: space.s2 }}>
-            {FILTERS.map((f) => (
-              <Chip
-                key={f.value}
-                label={f.label}
-                selected={f.value === filter}
-                onPress={() => setFilter(f.value)}
-              />
-            ))}
+          <View style={{ gap: space.s2, paddingVertical: space.s2 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s2 }}>
+              {FILTERS.map((f) => (
+                <Chip
+                  key={f.value}
+                  label={f.label}
+                  selected={f.value === filter}
+                  onPress={() => setFilter(f.value)}
+                />
+              ))}
+            </View>
+            {error && <LoadError onRetry={refreshData} />}
           </View>
         }
         ListEmptyComponent={
           <>
-            {shown && (
+            {shown && !error && (
               <EmptyState
                 icon="check-square"
                 title={current?.empty ?? ''}

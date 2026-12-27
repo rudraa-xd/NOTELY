@@ -3,6 +3,11 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Newest first. Every merged PR adds a line under *Unreleased*. Implementation history only; decisions go in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## [Unreleased]
+### Fixed
+- A screen that cannot load its data says so and offers "Try again", instead of looking empty.
+- An empty planner day takes one line, so today stays in view.
+
+## First complete build (not released)
 ### Added (first complete build, 2026-12-24)
 - App: Today dashboard, tasks, notes (Markdown, folders, tags, pin, archive, autosave), habits (weekly schedules, streaks, history), weekly planner with repeats, statistics, search, settings, erase all.
 - Encrypted storage: SQLCipher behind a fail-closed gate, key in the Android Keystore, migration v1, blocked screens for a missing key or unreadable database.
