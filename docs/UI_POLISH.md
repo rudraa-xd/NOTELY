@@ -3,10 +3,10 @@
 > Based on emulator screenshots at normal and 1.5 text size and in dark theme (Android 17, 2026-12-27), and on a look at the code. No new features and no architecture changes. Do it on a new branch from `main` after pull request 1 is decided.
 
 ## First: things that get in the way
-1. *(In review)* **Load and error states.** List screens read only `data` from `useQuery`, so a failed load has no message. Show a short message with "Try again".
-2. *(In review)* **Planner.** Seven "Nothing planned" blocks push today below the fold. Collapse empty days to one line and open the week at today.
-3. *(In review)* **Erase all data** looks like an ordinary link. Give it the danger colour and space from the rows above.
-4. **Accessibility pass.** Run TalkBack over the five tabs, the note editor and restore. Check the names of the editor toolbar buttons and the week strips, and that touch targets are at least 48 dp.
+1. *(Done)* **Load and error states.** List screens read only `data` from `useQuery`, so a failed load has no message. Show a short message with "Try again".
+2. *(Done)* **Planner.** Seven "Nothing planned" blocks push today below the fold. Collapse empty days to one line and open the week at today.
+3. *(Done)* **Erase all data** looks like an ordinary link. Give it the danger colour and space from the rows above.
+4. *(In review; TalkBack not yet listened to)* **Accessibility pass.** Run TalkBack over the five tabs, the note editor and restore. Check the names of the editor toolbar buttons and the week strips, and that touch targets are at least 48 dp.
 
 ## Second: screen by screen
 5. **Dashboard and navigation.** Tighten the empty Today view (three "nothing" lines), and keep one way into Statistics and Settings each.

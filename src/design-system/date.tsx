@@ -177,7 +177,7 @@ export function MonthGrid(p: {
       {weeks.map((week) => (
         <View key={week[0]} style={{ flexDirection: 'row' }}>
           {week.map((d) => {
-            if (d < first || d >= next) return <View key={d} style={{ flex: 1, height: 44 }} />;
+            if (d < first || d >= next) return <View key={d} style={{ flex: 1, height: TOUCH }} />;
             const v = p.day(d);
             return (
               <Pressable
@@ -187,7 +187,7 @@ export function MonthGrid(p: {
                 accessibilityState={{ selected: !!v.filled, disabled: !v.onPress }}
                 disabled={!v.onPress}
                 onPress={v.onPress}
-                style={{ flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' }}
+                style={{ flex: 1, height: TOUCH, alignItems: 'center', justifyContent: 'center' }}
               >
                 <View
                   style={{
