@@ -2,9 +2,9 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { HabitDay } from '@/core/contracts';
-import { useQuery, useServices, useToday } from '@/core/services';
+import { refreshData, useQuery, useServices, useToday } from '@/core/services';
 import { addDays, eachDay, formatLocalDate } from '@/core/time';
-import { Button, Divider, EmptyState, Fab, Screen, Section, WeekStrip } from '@/design-system';
+import { Button, Divider, EmptyState, Fab, Screen, Section, WeekStrip, LoadError } from '@/design-system';
 import { HabitCheckRow } from './habit-check-row';
 
 const Rows = ({ days, date }: { days: HabitDay[]; date: string }) => (
@@ -24,7 +24,7 @@ export function HabitsScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const date = picked ?? today;
-  const { data } = useQuery(() => habits.listForDate(date, { includeArchived: true }), [date]);
+  const { data, error } = useQuery(() => habits.listForDate(date, { includeArchived: true }), [date]);
   const archived = data?.filter((d) => d.archived) ?? [];
   const active = data?.filter((d) => !d.archived) ?? [];
   const due = active.filter((d) => d.scheduled);
@@ -41,7 +41,8 @@ export function HabitsScreen() {
         today={today}
         onSelect={setPicked}
       />
-      {data && active.length === 0 && (
+      {error && <LoadError onRetry={refreshData} />}
+      {data && !error && active.length === 0 && (
         <EmptyState
           icon="repeat"
           title="No habits yet"

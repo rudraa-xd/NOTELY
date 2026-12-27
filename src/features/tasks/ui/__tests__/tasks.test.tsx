@@ -29,3 +29,17 @@ test('completing a task from the list saves it', async () => {
   await user.press(box);
   await waitFor(async () => expect((await app.value(app.tasks.list()))[0]?.completedAt).not.toBeNull());
 });
+
+test('a failed load says so and can be tried again', async () => {
+  const user = userEvent.setup();
+  await app.value(app.tasks.create({ title: 'Water plants' }));
+  jest
+    .spyOn(app.tasks, 'list')
+    .mockResolvedValueOnce({ ok: false, error: { code: 'DB_UNAVAILABLE', message: 'closed' } });
+  await show(app, <TasksScreen />);
+  const retry = await screen.findByRole('button', { name: 'Try again' });
+  expect(screen.queryByText('No open tasks')).toBeNull();
+  await user.press(retry);
+  expect(await screen.findByRole('checkbox', { name: /Water plants/ })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+});

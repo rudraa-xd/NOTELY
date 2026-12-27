@@ -3,7 +3,7 @@ import { useDeferredValue, useEffect, useState } from 'react';
 import { FlatList, View } from 'react-native';
 import { create } from 'zustand';
 import type { NoteQuery } from '@/core/contracts';
-import { useQuery, useServices } from '@/core/services';
+import { refreshData, useQuery, useServices } from '@/core/services';
 import {
   Chip,
   ChipRow,
@@ -14,6 +14,7 @@ import {
   Screen,
   TextField,
   space,
+  LoadError,
 } from '@/design-system';
 import { SearchAction } from '@/features/search/ui/search-action';
 import { NoteRow } from './note-row';
@@ -42,7 +43,7 @@ export function NotesScreen() {
 
   const { data: folderList } = useQuery(() => folders.list(), []);
   const { data: tagList } = useQuery(() => tags.list(), []);
-  const { data } = useQuery(() => {
+  const { data, error } = useQuery(() => {
     const q: NoteQuery = { archived: filter.archived, folderId: filter.folderId, limit };
     if (filter.tagId) q.tagId = filter.tagId;
     if (needle) q.text = needle;
@@ -123,11 +124,12 @@ export function NotesScreen() {
                 onPress={() => filter.set({ archived: !filter.archived })}
               />
             </ChipRow>
+            {error && <LoadError onRetry={refreshData} />}
           </View>
         }
         ListEmptyComponent={
           <>
-            {data && (
+            {data && !error && (
               <EmptyState
                 icon="file-text"
                 title={narrowed ? 'No matching notes' : 'No notes yet'}

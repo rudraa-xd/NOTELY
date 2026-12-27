@@ -4,7 +4,18 @@ import { useState } from 'react';
 import type { ReminderConfig } from '@/core/contracts';
 import { refreshData, useAction, usePreference, useQuery, useServices } from '@/core/services';
 import { toLocalDate, formatLocalDate } from '@/core/time';
-import { Banner, Button, Card, Chip, ChipRow, Screen, Section, Text, TextField } from '@/design-system';
+import {
+  Banner,
+  Button,
+  Card,
+  Chip,
+  ChipRow,
+  Screen,
+  Section,
+  Text,
+  TextField,
+  LoadError,
+} from '@/design-system';
 import { COPY, describeExport, describeOverdue, describeVerified } from './copy';
 
 const MODES: { mode: ReminderConfig['mode']; label: string }[] = [
@@ -17,7 +28,7 @@ const MODES: { mode: ReminderConfig['mode']; label: string }[] = [
 
 export function BackupScreen() {
   const { backupAvailable, deviceStatus, reminders } = useServices();
-  const { data: status } = useQuery(() => deviceStatus.getBackupStatus(), []);
+  const { data: status, error: statusError } = useQuery(() => deviceStatus.getBackupStatus(), []);
   const { data: state } = useQuery(() => reminders.getState(), []);
   return (
     <Screen title="Backup and restore" onBack={() => router.back()}>
@@ -26,6 +37,7 @@ export function BackupScreen() {
         <Banner tone="warning" text={`Backup is overdue. ${describeOverdue(status.lastVerifiedAt)}`} />
       )}
       {state?.unverifiedExport && <Banner tone="danger" text={COPY.exportUnverified} />}
+      {statusError && <LoadError onRetry={refreshData} />}
       {status && (
         <Card>
           <Text>{describeExport(status.lastExportAt)}</Text>

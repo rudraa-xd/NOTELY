@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import type { Consistency } from '@/core/contracts';
-import { usePreference, useQuery, useServices, useToday } from '@/core/services';
+import { refreshData, usePreference, useQuery, useServices, useToday } from '@/core/services';
 import { addDays, addMonthsToDate, formatLocalDate, monthEnd, monthStart } from '@/core/time';
 import {
   Card,
@@ -17,6 +17,7 @@ import {
   space,
   Text,
   useTheme,
+  LoadError,
 } from '@/design-system';
 
 const RANGES = [
@@ -56,15 +57,15 @@ export function StatsScreen() {
   const today = useToday();
   const weekStart = usePreference('week.startDay');
   const [days, setDays] = useState<7 | 30>(7);
-  const { data: daily } = useQuery(
+  const { data: daily, error: dailyError } = useQuery(
     () => stats.dailyCompletion({ from: addDays(today, 1 - days), to: today }),
     [days, today],
   );
-  const { data: weeks } = useQuery(
+  const { data: weeks, error: weeksError } = useQuery(
     () => stats.habitConsistency({ from: addDays(today, -7 * (WEEKS - 1)), to: today }, 'week'),
     [today, weekStart],
   );
-  const { data: months } = useQuery(
+  const { data: months, error: monthsError } = useQuery(
     () =>
       stats.habitConsistency(
         { from: monthStart(addMonthsToDate(monthStart(today), 1 - MONTHS)), to: monthEnd(today) },
@@ -72,7 +73,7 @@ export function StatsScreen() {
       ),
     [today],
   );
-  const { data: streaks } = useQuery(() => stats.habitStreaks(), []);
+  const { data: streaks, error: streaksError } = useQuery(() => stats.habitStreaks(), []);
   const { data: habitDays } = useQuery(() => habits.listForDate(today, { includeArchived: true }), [today]);
   const names = new Map(habitDays?.map((d) => [d.habit.id, d.habit.name]));
 
@@ -84,6 +85,7 @@ export function StatsScreen() {
   );
   return (
     <Screen title="Statistics" onBack={() => router.back()}>
+      {(dailyError || weeksError || monthsError || streaksError) && <LoadError onRetry={refreshData} />}
       <Section title="Completed each day">
         <SegmentedControl label="Range" hideLabel value={days} options={RANGES} onChange={setDays} />
         <Card>

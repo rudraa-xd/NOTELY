@@ -3,9 +3,21 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { create } from 'zustand';
 import type { PlannerOccurrence } from '@/core/contracts';
-import { usePreference, useQuery, useServices, useToday } from '@/core/services';
+import { refreshData, usePreference, useQuery, useServices, useToday } from '@/core/services';
 import { addDays, formatLocalDate } from '@/core/time';
-import { Button, Chip, Divider, Fab, IconButton, Screen, Section, Text, WeekStrip } from '@/design-system';
+import {
+  Button,
+  Chip,
+  Divider,
+  Fab,
+  IconButton,
+  Screen,
+  Section,
+  space,
+  Text,
+  WeekStrip,
+  LoadError,
+} from '@/design-system';
 import { OccurrenceSheet } from './occurrence-sheet';
 import { PlannerRow } from './planner-row';
 
@@ -26,7 +38,7 @@ export function PlannerScreen() {
   const week = time.weekDates(selected, weekStart);
   const from = week[0] ?? selected;
   const to = week[6] ?? selected;
-  const { data } = useQuery(() => planner.getRange(from, to), [from, to]);
+  const { data, error } = useQuery(() => planner.getRange(from, to), [from, to]);
   const on = (d: string) => data?.filter((o) => o.date === d) ?? [];
   return (
     <Screen
@@ -52,23 +64,35 @@ export function PlannerScreen() {
           setWholeWeek(false);
         }}
       />
-      {(wholeWeek ? week : [selected]).map((d) => (
-        <Section key={d} title={d === today ? 'Today' : formatLocalDate(d, 'EEEE d MMM')}>
-          {data && on(d).length === 0 && (
-            <Text variant="bodySmall" color="textMuted">
-              Nothing planned
-            </Text>
-          )}
-          <View>
-            {on(d).map((o, i) => (
-              <View key={o.item.id}>
-                {i > 0 && <Divider />}
-                <PlannerRow occurrence={o} onPress={() => setOpen(o)} />
-              </View>
-            ))}
-          </View>
-        </Section>
-      ))}
+      {error && <LoadError onRetry={refreshData} />}
+      {(wholeWeek ? week : [selected]).map((d) => {
+        const items = on(d);
+        const title = d === today ? 'Today' : formatLocalDate(d, 'EEEE d MMM');
+        // An empty day takes one line, so the rest of the week stays in view.
+        if (data && items.length === 0)
+          return (
+            <View key={d} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.s3 }}>
+              <Text accessibilityRole="header" style={{ flexGrow: 1 }}>
+                {title}
+              </Text>
+              <Text variant="bodySmall" color="textMuted">
+                Nothing planned
+              </Text>
+            </View>
+          );
+        return (
+          <Section key={d} title={title}>
+            <View>
+              {items.map((o, i) => (
+                <View key={o.item.id}>
+                  {i > 0 && <Divider />}
+                  <PlannerRow occurrence={o} onPress={() => setOpen(o)} />
+                </View>
+              ))}
+            </View>
+          </Section>
+        );
+      })}
       <Button
         kind="ghost"
         title={wholeWeek ? 'Show one day' : 'Show the whole week'}
