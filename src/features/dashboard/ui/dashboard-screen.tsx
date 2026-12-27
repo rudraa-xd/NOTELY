@@ -5,6 +5,7 @@ import type { PlannerOccurrence } from '@/core/contracts';
 import { refreshData, useQuery, useServices, useToday } from '@/core/services';
 import { formatLocalDate } from '@/core/time';
 import {
+  BrandAccent,
   Banner,
   Button,
   Card,
@@ -17,6 +18,7 @@ import {
   Section,
   Text,
   LoadError,
+  space,
 } from '@/design-system';
 import { describeOverdue } from '@/features/backup/ui/copy';
 import { HabitCheckRow } from '@/features/habits/ui/habit-check-row';
@@ -77,7 +79,10 @@ export function DashboardScreen() {
         </>
       }
     >
-      <Text color="textMuted">{formatLocalDate(today, 'EEEE, d MMMM')}</Text>
+      <View style={{ gap: space.s2 }}>
+        <Text color="textMuted">{formatLocalDate(today, 'EEEE, d MMMM')}</Text>
+        <BrandAccent />
+      </View>
       {(dueError || habitDaysError || planError || weekError) && <LoadError onRetry={refreshData} />}
       {reminder?.overdue && backup && (
         <Banner
