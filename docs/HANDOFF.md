@@ -3,7 +3,11 @@
 > Updated: 2026-12-27 · Branch `claude/full-product-build` · Task status: [../TASKS.md](../TASKS.md) · Test evidence: [TESTING.md §8](TESTING.md#8-results)
 
 ## State
-The app described in the PRD is built and runs on an Android emulator. Nothing is merged, and it is **not ready for release**. rudraa-xd reviewed pull request 1 on 2026-12-24 and requested changes. The answers are on the same branch and need a second review. The app lock and locked notes are designs only (ADR-018, ADR-023).
+rudraa-xd merged [pull request 1](https://github.com/rudraa-xd/NOTELY/pull/1) into `main` on 2026-12-27 as one squashed commit, `9c5316b`, with the same files as `45b5a1e`. The individual commits are kept only on `claude/full-product-build`, so **do not delete that branch**. The app is **not ready for a public release**.
+
+- **ADR-020 to ADR-025 stay Proposed.** The merge and the AI-assisted recommendation on the pull request are not a recorded decision.
+- **Phone use:** a comment on the pull request (2026-12-27, AI-assisted, on rudraa-xd's account) reports that rudraa-xd confirmed the app was run on an iQOO Neo 10R and on Vasu's phone. Which [checklist](DEVICE_CHECKLIST.md) steps passed is not recorded.
+- **Next:** the UI polish in [UI_POLISH.md](UI_POLISH.md), in small pull requests. No new features.
 
 ## Answers to the review of 2026-12-24
 | Request | Result |
@@ -42,8 +46,8 @@ Each run used a fresh `git clone` from GitHub.
 
 ## Release blockers (all open)
 **For the personal-use MVP** (Vasu's decision, 2026-12-27):
-1. **Review of pull request 1 by rudraa-xd (Dev A)**, including a decision on ADR-020. Only rudraa-xd can give it.
-2. **The phone test** in [DEVICE_CHECKLIST.md](DEVICE_CHECKLIST.md) on an iQOO Neo 10R (Android 16). Nothing has been run on a physical phone.
+1. **rudraa-xd's decision on ADR-020** and the other proposed ADRs.
+2. **The checklist** in [DEVICE_CHECKLIST.md](DEVICE_CHECKLIST.md): the app has reportedly been run on phones, but wrong-passphrase, restore and interrupted-restore results are not recorded.
 
 **For a public release** (not blocking personal use, none done):
 - Android 11, 12 and 13, with the backup-manager test (B-19). **Untested**: only an Android 17 emulator has been used.
