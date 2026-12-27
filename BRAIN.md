@@ -34,7 +34,7 @@ Ownership by path: [docs/COLLABORATION.md](docs/COLLABORATION.md#3-file-ownershi
 - **2026-12-27: P0 to P4 are built, P5 is partly done**, and merged into `main` (pull request 1, squashed as `9c5316b`). Task status: [TASKS.md](TASKS.md).
 - S-1 failed, so backup cryptography uses the in-app module over official libsodium (ADR-020, Proposed until Dev A approves it). S-2 to S-5 passed on an emulator. A clean clone built on macOS. S-6 itself, on both Windows laptops, has not run.
 - Checked on one emulator (Android 17, arm64). Phone use has been reported but not recorded step by step. No older Android version.
-- UI polish ([docs/UI_POLISH.md](docs/UI_POLISH.md)) is built, last items in review. Next: the ADR decisions and the items in [docs/HANDOFF.md](docs/HANDOFF.md).
+- UI polish ([docs/UI_POLISH.md](docs/UI_POLISH.md)) is done. Next: the ADR decisions and the items in [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Where to look
 | Need | Doc |
