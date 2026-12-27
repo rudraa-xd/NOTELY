@@ -1,0 +1,74 @@
+import { router } from 'expo-router';
+import { FlatList, View } from 'react-native';
+import { create } from 'zustand';
+import type { Task } from '@/core/contracts';
+import { useQuery, useServices, useToday } from '@/core/services';
+import { Chip, Divider, EmptyState, Fab, Screen, space } from '@/design-system';
+import { SearchAction } from '@/features/search/ui/search-action';
+import { TaskRow } from './task-row';
+
+type Filter = 'open' | 'today' | 'overdue' | 'nodate' | 'done';
+const FILTERS: { value: Filter; label: string; empty: string }[] = [
+  { value: 'open', label: 'Open', empty: 'No open tasks' },
+  { value: 'today', label: 'Today', empty: 'Nothing due today' },
+  { value: 'overdue', label: 'Overdue', empty: 'Nothing is overdue' },
+  { value: 'nodate', label: 'No date', empty: 'No tasks without a date' },
+  { value: 'done', label: 'Done', empty: 'No completed tasks yet' },
+];
+const useTaskFilter = create<{ filter: Filter; setFilter: (f: Filter) => void }>((set) => ({
+  filter: 'open',
+  setFilter: (filter) => set({ filter }),
+}));
+
+export function TasksScreen() {
+  const { tasks } = useServices();
+  const today = useToday();
+  const { filter, setFilter } = useTaskFilter();
+  const { data } = useQuery<Task[]>(() => {
+    if (filter === 'today') return tasks.list({ dueOn: today });
+    if (filter === 'overdue') return tasks.list({ completed: false, dueBefore: today });
+    return tasks.list({ completed: filter === 'done' });
+  }, [filter, today]);
+  const shown = filter === 'nodate' ? data?.filter((t) => t.dueDate === null) : data;
+  const current = FILTERS.find((f) => f.value === filter);
+  return (
+    <Screen
+      root
+      title="Tasks"
+      scroll={false}
+      actions={<SearchAction />}
+      floating={<Fab label="New task" onPress={() => router.push('/task/new')} />}
+    >
+      <FlatList
+        data={shown ?? []}
+        keyExtractor={(t) => t.id}
+        renderItem={({ item }) => <TaskRow task={item} today={today} />}
+        ItemSeparatorComponent={Divider}
+        contentContainerStyle={{ paddingHorizontal: space.s4, paddingBottom: 96 }}
+        ListHeaderComponent={
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s2, paddingVertical: space.s2 }}>
+            {FILTERS.map((f) => (
+              <Chip
+                key={f.value}
+                label={f.label}
+                selected={f.value === filter}
+                onPress={() => setFilter(f.value)}
+              />
+            ))}
+          </View>
+        }
+        ListEmptyComponent={
+          <>
+            {shown && (
+              <EmptyState
+                icon="check-square"
+                title={current?.empty ?? ''}
+                body="Tap the plus button to add a task."
+              />
+            )}
+          </>
+        }
+      />
+    </Screen>
+  );
+}

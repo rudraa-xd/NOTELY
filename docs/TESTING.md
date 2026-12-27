@@ -36,7 +36,7 @@ Each PRD requirement ([PRD.md](PRD.md)) has: at least one automated test for log
 | B-08 | **Malicious bounds:** huge `memlimit/opslimit`, 0, negative, oversized header/line/chunk length/rows, unknown table/column, count mismatch | Crypto | rejected **before** KDF work where applicable; no crash; no large allocation |
 | B-09 | **Interrupted export:** kill app during encryption, during copy, before rename | Device | no `lastExportAt` change; `.partial` removed next launch; destination partial deleted best effort |
 | B-10 | **Interrupted restore:** fault injection/kill at each journal state (`STAGING`, `STAGED`, `ACTIVATING` before/after each rename, `ACTIVATED_UNCONFIRMED`) | Data+Device | after next launch the DB equals either the full old data or the full new data, never a mix; leftovers cleaned |
-| B-11 | **Old-version migration:** fixture archives for every released `schemaVersion` (synthetic v0 until v2 exists) restore and upcast | Data | equals expected snapshot; newer schema refused |
+| B-11 | **Old-version migration:** fixture archives for every released `schemaVersion` (1 and 2 so far) restore and upcast | Data | equals expected snapshot; newer schema refused |
 | B-12 | **Insufficient storage:** mocked free space below estimate; real low-storage emulator run | Data+Device | `INSUFFICIENT_STORAGE` before staging; mid-staging out-of-space ⇒ abort, live intact |
 | B-13 | **New-device restore:** export on emulator A, fresh install on emulator B (or wipe + reinstall), restore | Device | all data present; new DB key generated; no key material from archive; reminders rescheduled |
 | B-14 | **Existing data:** restore onto non-empty DB without confirmation path | Component | impossible; typed `REPLACE` required; recovery-backup offer shown |
@@ -52,6 +52,8 @@ Each PRD requirement ([PRD.md](PRD.md)) has: at least one automated test for log
 | B-28 | **Today list (PD-1):** tasks due today (open and completed) and overdue open tasks appear; undated tasks and overdue completed tasks do not | Unit | exact sets match |
 | B-29 | **Naming mapping:** every repository maps camelCase ⇄ snake_case; a round trip never leaks snake_case into contract types or camelCase into SQL/archive rows | Unit | schema-driven test passes |
 | B-30 | **Notes search benchmark (ADR-017):** 5,000 notes, `NoteRepository.search` | Device | ≤ 300 ms on mid-range device; result recorded for low-end AVD |
+| B-31 | **Damaged database after a restore:** live copy, rollback copy or both do not open; journal present or lost; key unreadable | Data+Device | the healthy copy is used; no copy is deleted before another one is confirmed; if none opens, a blocked screen with "Try again" and no new key or database |
+| B-32 | **Archived habit:** archive, let days pass, bring back; repeat; back up and restore | Data+Device | archived days are never scheduled or missed; earlier history is unchanged |
 | B-22 | **Status semantics:** `lastExportAt` vs `lastVerifiedAt`; UI never states file exists; verify of a moved/deleted file fails gracefully | Component+Device | copy complies with BACKUP_RESTORE.md §9 |
 | B-23 | **Passphrase rules:** length 11 rejected, 12 accepted, unicode normalization, paste works, mismatch on confirm rejected | Component | as stated |
 | B-24 | **Cancel** during export/stage | Device | clean state, no timestamps change |
@@ -64,3 +66,37 @@ Fresh clone in a new short path → follow [TECH_STACK.md §5](TECH_STACK.md#5-b
 
 ## 7. Defect policy
 P0 data loss/security → blocks phase exit; P1 broken core flow → blocks release; others tracked in issues. Every fixed data/security bug gets a regression test.
+
+<a id="8-results"></a>
+## 8. Results
+Run on 2026-12-24 and 2026-12-25 on macOS. "Device" is one emulator: `android-37.1`, arm64, 2 GB RAM, release build signed with the debug key.
+
+**Automated (2026-12-25):** `npm run verify` passes with 182 tests in 28 suites. `npm run test:tz` passes 155 data tests in each of America/New_York, Asia/Kolkata and America/Santiago. Coverage (lines/branches): `backup/engine` 92/85 (branch target 90 **missed**), time 100/88 (branch target **missed**), stats 100/92, streaks 100/100, planner 100/96, habits 100/89.
+
+| Tests | Result |
+|---|---|
+| B-01, B-02, B-05 to B-08, B-11, B-21, B-26, B-28, B-29 | automated, pass (B-11 with the real step from schema 1 to 2, and Android-made files of both) |
+| B-14, B-22, B-23, B-27 | automated through the real screens, pass |
+| B-03 | pass: 5,001 notes (one of 200,000 characters) and 50,000 check-ins, 14 MB, staged in about 25 s, memory peak 375 MB |
+| B-04 | pass both ways: the app reproduces the vectors, and the reference library opens a file made by the app |
+| B-09 | automated with injected failures; not killed on the device |
+| B-10 | automated at every file operation, also during the recovery itself; on the device killed between the two file moves on 2026-12-25 (complete old data), and earlier killed during staging and twice around the swap: complete old data or complete new data each time |
+| B-12 | automated only; no real low-storage run |
+| B-13 | pass on a fresh install, in airplane mode, on the same emulator rather than a second one |
+| B-15 | pass: 50,000-row recovery backup made, other data restored, recovery backup restored |
+| B-16, B-18 | pass: no readable text or SQLite header in any app file |
+| B-17 | automated, pass; not provoked on the device |
+| B-19 | merged manifest checked; backup-manager run on Android 11 to 13 **not done** |
+| B-20 | pass, no `INTERNET` |
+| B-31 | automated through the real startup path; on the device with damaged SQLCipher files: old data back, or blocked with nothing deleted and recovered by "Try again" |
+| B-32 | automated; on the device after an upgrade from schema 1 and after a backup and restore |
+| B-24 | pass for cancelling at the save step |
+| B-25 | pass: the app's log lines during restore contain no content, passphrase or path |
+| B-30 | 25 to 160 ms warm with 5,000 notes, first query after start 1,227 ms. Emulator with a debuggable build, so the mid-range phone result is **open** |
+
+**Also used on the device:** tasks, notes, folders, tags, habits, planner, statistics, search, erase all, dark theme, 200% text, on-screen keyboard, airplane mode. Notification permission and scheduling work; a reminder arriving was seen only in the S-4 spike app.
+
+**Clean clone (macOS, 2026-12-25, commit `c20b0e2`):** `npm ci`, `expo-doctor` 20/20, clean prebuild, verify 182/182, `test:tz` 155/155 in three zones, release APK for all four ABIs, manifest and native configuration audits all pass. The same check at `0257fd0` failed at the release build, see [HANDOFF.md](HANDOFF.md#clean-clone-check-macos-2026-12-25).
+
+**Clean clone (macOS, 2026-12-24, commit `5a6f505`, before the review fixes, arm64 APK only):** `npm ci`, `expo-doctor` 20/20, prebuild identical to the working copy, verify, release APK and manifest audit all pass. Windows **not run**.
+

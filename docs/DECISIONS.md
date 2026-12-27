@@ -6,16 +6,16 @@
 |---|---|---|
 | ADR-001 | Expo SDK 58 baseline, development builds only | Accepted |
 | ADR-002 | Local-first Windows development, no cloud tooling | Accepted |
-| ADR-003 | Backup cryptography: Argon2id + XChaCha20-Poly1305 (libsodium secretstream) | Accepted (direction) · library **unapproved** pending S-1 |
-| ADR-004 | Bounded, versioned, calibrated KDF parameters | Accepted (numbers finalized after S-1) |
+| ADR-003 | Backup cryptography: Argon2id + XChaCha20-Poly1305 (libsodium secretstream) | Accepted (direction) · `react-native-libsodium` **rejected** by S-1, replaced by [ADR-020](#adr-020) |
+| ADR-004 | Bounded, versioned, calibrated KDF parameters | Accepted |
 | ADR-005 | Backup passphrase policy | Accepted |
 | ADR-006 | Android system backup disabled with explicit rules | Accepted |
 | ADR-007 | Restore: replace-all via staging database | Accepted |
 | ADR-008 | `lastExportAt` vs `lastVerifiedAt` | Accepted |
 | ADR-009 | Local notifications only, approximate scheduling | Accepted |
-| ADR-010 | SQLCipher, fail-closed, key lifecycle | Accepted (packages pending S-2) |
+| ADR-010 | SQLCipher, fail-closed, key lifecycle | Accepted (S-2 passed on the emulator 2026-12-24) |
 | ADR-011 | Device-only material and backup table classification | Accepted |
-| ADR-012 | Canonical ID format: UUIDv7 if verified, else UUIDv4 | Accepted (conditional: UUIDv7 if S-5 passes, otherwise UUIDv4) |
+| ADR-012 | Canonical ID format: UUIDv7 if verified, else UUIDv4 | Accepted (S-5 passed 2026-12-24: **UUIDv7**) |
 | ADR-013 | Date/time model | Accepted (incl. documented timezone limitations) |
 | ADR-014 | Ownership split and persistence contract | Accepted (amended 2026-12-16: IO is a responsibility of Dev A) |
 | ADR-015 | Continuous Native Generation: `android/` not committed | Accepted (condition: all native configuration reproducible via app config and local plugins) |
@@ -23,6 +23,12 @@
 | ADR-017 | Notes: Markdown text, flat folders, `LIKE` search | Accepted (with the FR-3 performance benchmark) |
 | ADR-018 | App lock and hidden/locked notes deferred; no password vault in MVP | Accepted |
 | ADR-019 | No CI dependency; local `npm run verify` is the gate | Accepted |
+| ADR-020 | In-app native module over official libsodium | Proposed (approved by Vasu; rudraa-xd's review of 2026-12-24 requested changes, no approval on record) |
+| ADR-021 | One build branch, macOS as a build machine: one-off for pull request 1 | Proposed (Dev A has not accepted it) |
+| ADR-022 | In-app `FLAG_SECURE` module instead of `expo-screen-capture` | Proposed (Dev A has not accepted it) |
+| ADR-023 | Locked notes and app lock: design | Proposed (design only, nothing implemented) |
+| ADR-024 | Restore recovery keeps every copy until one is proven | Proposed (answer to the review of pull request 1) |
+| ADR-025 | Habit archive periods, schema version 2 | Proposed (answer to the review of pull request 1) |
 
 <a id="adr-001"></a>
 ## ADR-001 Expo SDK 58 baseline, development builds only
@@ -36,6 +42,7 @@
 - **Decision:** Node, npm, Git, JDK, Android Studio/SDK, emulators and physical devices on each laptop; Antigravity Pro IDE; local Gradle for debug and release APKs. GitHub is source control/review/docs only. EAS Build/Update, Snack, browser/cloud workspaces are prohibited as dependencies. Package registries are used only at setup.
 - **Alternatives:** EAS Build (cloud dependency, rejected); CI-built APKs (rejected, ADR-019).
 - **Consequences:** Both machines must build from a clean clone (S-6). Setup lives in README.md and TECH_STACK.md.
+- **Note (2026-12-24):** this ADR stays in force. The first complete build was made on one Mac as a one-off, described and limited in [ADR-021](#adr-021).
 
 <a id="adr-003"></a>
 ## ADR-003 Backup cryptography
@@ -81,6 +88,7 @@
 <a id="adr-012"></a>
 ## ADR-012 Canonical ID format
 - **Approved 2026-12-16, conditional:** UUIDv7 if S-5 passes, otherwise UUIDv4; this ADR is updated with the outcome when S-5 completes.
+- **Outcome (S-5, 2026-12-24):** UUIDv7 from `uuid` 14 with random bytes from `expo-crypto`, checked on Hermes.
 - One type `Id` (lowercase hyphenated 36-char UUID string, `TEXT` PK). **UUIDv7** if S-5 finds a maintained, license-compatible implementation that works on Hermes with a secure RNG; otherwise **UUIDv4**. Generated only by `core/ids.newId()`. No integer or other ID formats. The choice is recorded here when S-5 completes; until then code uses `newId()` only.
 
 <a id="adr-013"></a>
@@ -113,3 +121,51 @@
 <a id="adr-019"></a>
 ## ADR-019 No CI dependency
 - **Approved 2026-12-16:** no CI dependency for MVP; local verification remains mandatory. The PR gate is the local `npm run verify` (typecheck + lint + unit tests), attested in the PR template. An optional GitHub Actions lint/test workflow may be added later only with Dev A/IO approval (reviewed by Dev B) and must never build or ship the app.
+
+<a id="adr-020"></a>
+## ADR-020 In-app native module over official libsodium
+- **Status:** Proposed. Vasu (Dev B) approved it on 2026-12-24. The independent review on record is rudraa-xd's (Dev A) on [pull request 1](https://github.com/rudraa-xd/NOTELY/pull/1), also 2026-12-24, and it **requested changes**. It did not approve this ADR. Vasu's report that rudraa-xd agrees is not an approval. The status changes to Accepted only when rudraa-xd approves it in a review.
+- **Context (S-1 result: failed):** `react-native-libsodium` 1.7.0 has no `crypto_secretstream` in its native Android code. The function exists only in its WebAssembly fallback, and Hermes has no WebAssembly. Also rejected: `@ammarahmed/react-native-sodium` 2.0.0-alpha.3 (alpha; secretstream only inside its own file helper), `@more-tech/react-native-libsodium` 1.5.6 (no secretstream found), `react-native-sodium-jsi` (AGPL).
+- **Decision:** `modules/notely-sodium`, a small local Expo module, calls official libsodium directly. The design in [ADR-003](#adr-003) and [BACKUP_FORMAT.md](BACKUP_FORMAT.md) is unchanged: Argon2id and secretstream, both from libsodium. The module contains no cryptography of its own.
+- **Source:** the libsodium 1.0.22 release tarball (ISC license) is committed with its minisign signature. The signature was checked against the author's public key. CMake refuses to build unless the SHA-256 is `adbdd8f16149e81ac6078a03aca6fc03b592b89ef7b5ed83841c086191be3349`.
+- **Fail closed:** before the first key derivation the app must reproduce stored known-answer vectors made with the reference libsodium. If the module is missing, reports another version or fails the vectors, backup and restore are switched off (`CRYPTO_UNAVAILABLE`). There is no other cipher and no plaintext export.
+- **Consequences:** the project maintains about 250 lines of C and Kotlin. A libsodium update means a new tarball, signature check, hash and vectors, in a reviewed PR.
+
+<a id="adr-021"></a>
+## ADR-021 One build branch, macOS as a build machine
+- **Status:** Proposed. Dev A has not accepted it.
+- **Context:** Vasu asked for the complete app (P0 to P5) to be built autonomously on one branch, `claude/full-product-build`, on a Mac. [ADR-002](#adr-002) describes Windows laptops, and [ADR-014](#adr-014) splits the work by owner.
+- **Decision for this build only:** all paths change in one pull request to `main`. Nothing is merged without human review. Local builds only, as before. macOS with JDK 17 is recorded as a working build machine next to Windows ([TECH_STACK.md §2](TECH_STACK.md)).
+- **Limits of the exception:** it covers pull request 1 and fixes made on that branch in answer to its review, and nothing else. It does not change who approves: Vasu cannot approve this pull request, an AI agent's work does not count as a review, and only Dev A's approval allows a merge. It does not relax any security, contract or schema rule. Path ownership, one task per pull request and the Windows baseline of ADR-002 apply again from the next pull request.
+- **If Dev A rejects it:** the branch is not merged as one piece. It is split by owner into separate pull requests.
+- **Unresolved:** S-6 has not been run on either Windows laptop, and it stays a release blocker.
+
+<a id="adr-022"></a>
+## ADR-022 In-app `FLAG_SECURE` module
+- **Status:** Proposed. Dev A has not accepted it.
+- **Context:** `expo-screen-capture` was the candidate for passphrase and restore screens. On Android 14+ it registers a screenshot detector at start-up, and the app crashed without `DETECT_SCREEN_CAPTURE`. It also declares `READ_MEDIA_IMAGES`. Neither is on the allowlist in [SECURITY.md §11](SECURITY.md#11-network-and-permissions).
+- **Decision:** `modules/notely-secure-window` sets and clears the one window flag. No dependency and no permission.
+
+<a id="adr-023"></a>
+## ADR-023 Locked notes and app lock: design
+- **Status:** Proposed. Design only; [ADR-018](#adr-018) still defers the implementation.
+- **App lock:** a gate in front of the interface using the Android device credential or biometrics. The state lives in `device_state` and is never exported. It does not add encryption, and the text in the app must say so.
+- **Locked notes, key source:** option 1 of [SECURITY.md §10](SECURITY.md#10-hidden-and-locked-notes--design-only-adr-018), a passphrase. A random 32-byte vault key encrypts each locked note through `CryptoPort`. The vault key itself is stored encrypted under an Argon2id key derived from the passphrase.
+- **Backup behaviour:** ciphertext, the wrapped vault key and its salt are exported as they are. A new device needs the same passphrase, and a backup never contains the text of a locked note. Option 2 (a Keystore key) was not chosen because its key cannot leave the device, so a restored backup could never be opened.
+- **Costs:** a forgotten passphrase loses those notes. Locked notes are left out of search and previews. It needs a schema change with a migration and an upcaster.
+- **Before implementation:** per-note encryption needs an AEAD call that `CryptoPort` does not have yet, and its own review.
+
+<a id="adr-024"></a>
+## ADR-024 Restore recovery keeps every copy until one is proven
+- **Status:** Proposed, in answer to the review of pull request 1.
+- **Context:** with no journal, a live database that did not open and a rollback copy present, startup kept the broken file and stayed blocked for good. Other paths deleted the live file before anyone knew whether the rollback copy opened.
+- **Decision:** a copy is promoted only after it opens with the device key and passes the full check. The live file it replaces moves to `restore/failed/` and is deleted only once the promoted copy passes the same check in place. If no copy passes, nothing is deleted, moved or created, and the app reports the new blocked reason `RESTORE_RECOVERY_FAILED` with "Try again" and "Erase and start fresh". Table: [BACKUP_RESTORE.md §6](BACKUP_RESTORE.md#6-interruption-recovery).
+- **Consequences:** `DbGateState` gains one reason. The check runs twice during a rollback. Checking a copy can fold its own write-ahead log into it, as SQLite always does when it closes a database.
+
+<a id="adr-025"></a>
+## ADR-025 Habit archive periods, schema version 2
+- **Status:** Proposed, in answer to the review of pull request 1.
+- **Context:** `habits.archived_on` was the only archive boundary. Bringing a habit back cleared it, and the archived days then counted as missed.
+- **Decision:** the exported table `habit_archive_periods` stores each finished period (`archived_until` excluded). `archived_on` still marks an open one. A day inside any period is not scheduled, cannot be checked in and does not touch a streak, except that a day already checked in when the habit was archived keeps counting. Archiving and bringing back on the same day stores nothing.
+- **Consequences:** migration 2, backup `schemaVersion` 2 and an upcaster from 1. The backup format version stays 1. Periods that version 1 had already cleared cannot be recovered. Version 1 was never released.
+- **Alternative:** a schedule version with no weekdays. Rejected: it would hide the difference between "archived" and "not scheduled" and would need a changed CHECK on existing data.

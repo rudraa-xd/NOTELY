@@ -1,6 +1,6 @@
 # ARCHITECTURE.md
 
-> Owner: A (IO); B reviews · Updated: 2026-12-16 · Decisions: [DECISIONS.md](DECISIONS.md)
+> Owner: A (IO); B reviews · Updated: 2026-12-24 · Decisions: [DECISIONS.md](DECISIONS.md)
 
 ## 1. Principles
 Feature-based modules · strict layer boundaries · one source of truth per concern (time, IDs, schema, preferences) · fail closed on security · no speculative abstraction · pure, testable business logic · offline by construction.
@@ -27,6 +27,7 @@ Rules: UI never imports `core/db` or `features/*/data` internals — only `core/
 ├─ .github/                                                   [IO]
 ├─ android-config/            backup rules XML, config plugin [A]
 ├─ assets/                    icons, splash (no network assets)[B]
+├─ modules/                   local native modules: notely-sodium, notely-secure-window [A]
 ├─ scripts/                   verify, manifest audit, native-config check [IO]
 ├─ tests/fixtures/backup/     fixture archives per schemaVersion [A]
 ├─ app.config.ts  package.json  package-lock.json  tsconfig.json  eslint/prettier/jest config  [IO]
@@ -40,7 +41,10 @@ Rules: UI never imports `core/db` or `features/*/data` internals — only `core/
    │  ├─ ids/                 newId(), Id type                 [A]
    │  ├─ result/              Result<T,E>, error codes         [A]
    │  ├─ preferences/         PreferenceRegistry impl          [A]
+   │  ├─ streaks/             streak calculation               [A]
+   │  ├─ services/            React access to the composed services [B]
    │  └─ logger/              code-only logger                 [A]
+   ├─ testing/                app harness for screen tests     [B]
    └─ features/
       ├─ tasks/     data/ [A]   ui/ [B]
       ├─ habits/    data/ [A]   ui/ [B]

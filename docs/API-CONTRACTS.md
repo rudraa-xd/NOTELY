@@ -47,16 +47,16 @@ interface TaskService {
 ## C-4 HabitService (A)
 ```ts
 interface HabitInput { name: string; description?: string | null; weekdays: WeekdayMask; startDate?: LocalDate }
-interface HabitDay { habit: Habit; scheduled: boolean; checked: boolean; currentStreak: number }
+interface HabitDay { habit: Habit; scheduled: boolean; checked: boolean; archived: boolean /* on this date */; currentStreak: number }
 interface HabitService {
   create(i: HabitInput): Promise<Result<Habit>>;
   update(id: Id, patch: { name?: string; description?: string | null }): Promise<Result<Habit>>;
   changeSchedule(id: Id, weekdays: WeekdayMask, effectiveFrom: LocalDate): Promise<Result<void>>; // never rewrites earlier versions
-  setArchived(id: Id, archived: boolean): Promise<Result<Habit>>;
+  setArchived(id: Id, archived: boolean): Promise<Result<Habit>>;                 // bringing back keeps the finished period
   deleteWithHistory(id: Id): Promise<Result<void>>;
   setCheckin(id: Id, date: LocalDate, checked: boolean): Promise<Result<void>>;   // idempotent
   listForDate(date: LocalDate, opts?: { includeArchived?: boolean }): Promise<Result<HabitDay[]>>;
-  getHistory(id: Id, range: { from: LocalDate; to: LocalDate }): Promise<Result<{ date: LocalDate; scheduled: boolean; checked: boolean }[]>>;
+  getHistory(id: Id, range: { from: LocalDate; to: LocalDate }): Promise<Result<{ date: LocalDate; scheduled: boolean; checked: boolean; archived: boolean }[]>>;
 }
 ```
 
@@ -71,7 +71,7 @@ interface NoteRepository {
   update(id: Id, patch: NoteInput): Promise<Result<Note>>;
   get(id: Id): Promise<Result<Note>>;
   list(q: NoteQuery): Promise<Result<NoteSummary[]>>;  // NoteSummary = Note without body + 200-char preview
-  search(text: string, opts?: { limit?: number }): Promise<Result<NoteSummary[]>>;
+  search(text: string, opts?: { limit?: number }): Promise<Result<NoteSummary[]>>;  // active matches first, then archived ones (PD-3)
   setPinned(id: Id, pinned: boolean): Promise<Result<void>>;
   setArchived(id: Id, archived: boolean): Promise<Result<void>>;
   delete(id: Id): Promise<Result<void>>;
@@ -196,7 +196,7 @@ Called on launch, on interval change, after `DeviceStatus.recordExport`, after r
 ```ts
 type DbGateState =
   | { status: 'ready' }
-  | { status: 'blocked'; reason: 'ENCRYPTION_UNAVAILABLE' | 'PLAINTEXT_DB_REFUSED' | 'KEY_MISSING' | 'MIGRATION_FAILED' | 'UNKNOWN'; canRestoreFromBackup: boolean; canEraseAndStartFresh: boolean };
+  | { status: 'blocked'; reason: 'ENCRYPTION_UNAVAILABLE' | 'PLAINTEXT_DB_REFUSED' | 'KEY_MISSING' | 'MIGRATION_FAILED' | 'RESTORE_RECOVERY_FAILED' | 'UNKNOWN'; canRestoreFromBackup: boolean; canEraseAndStartFresh: boolean };
 interface DbGate { open(): Promise<DbGateState>; eraseAllData(a: { confirmed: true }): Promise<Result<void>> }
 ```
 B renders blocked states with fixed copy from DESIGN.md/BACKUP_RESTORE.md; it never opens the database.

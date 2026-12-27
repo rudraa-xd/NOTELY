@@ -1,0 +1,26 @@
+node_modules/
+.expo/
+expo-env.d.ts
+/android/
+/ios/
+dist/
+coverage/
+*.apk
+*.aab
+*.keystore
+*.jks
+*.p12
+*.key
+*.pem
+local.properties
+.env
+.env.*
+.DS_Store
+.idea/
+.vscode/
+*.log
+*.tsbuildinfo
+
+# Native build output of the local modules
+modules/*/android/build/
+modules/*/android/.cxx/

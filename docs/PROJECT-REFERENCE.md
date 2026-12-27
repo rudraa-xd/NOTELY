@@ -52,4 +52,4 @@ Acceptance criteria met · tests added and `npm run verify` green · docs update
 `npm ci` · `npm run verify` · `npm test -- <pattern>` · `npx expo-doctor` · `npx expo prebuild --platform android --clean` · `npx expo run:android` · `npx expo start --dev-client` · `adb devices` · `adb reverse tcp:8081 tcp:8081` · `adb logcat` (never share logs containing user data). Full list: [TECH_STACK.md §5](TECH_STACK.md#5-build-commands).
 
 ## 7. Known limitations (to repeat in README at release)
-No recovery for lost backup passphrase · OEM device-transfer tools may ignore backup exclusions · notification timing is approximate and OS-dependent · notes are not a vault, hidden notes are not secure · time-zone travel can duplicate/skip a calendar day for habits · Android only.
+No recovery for lost backup passphrase · OEM device-transfer tools may ignore backup exclusions · notification timing is approximate and OS-dependent · notes are not a vault, hidden notes are not secure · time-zone travel can duplicate/skip a calendar day for habits · search leaves out archived notes · Android only.
