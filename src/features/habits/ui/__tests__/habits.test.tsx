@@ -32,3 +32,12 @@ test('checking in and taking it back', async () => {
   await user.press(box());
   await waitFor(() => expect(box()).not.toBeChecked());
 });
+
+test('a habit row shows the last seven days and follows a check-in', async () => {
+  const user = userEvent.setup();
+  await app.value(app.habits.create({ name: 'Read', weekdays: 127 }));
+  await show(app, <HabitsScreen />);
+  expect(await screen.findByLabelText('Last 7 days: 0 of 1 done')).toBeOnTheScreen();
+  await user.press(screen.getByRole('checkbox', { name: /Read/ }));
+  expect(await screen.findByLabelText('Last 7 days: 1 of 1 done')).toBeOnTheScreen();
+});

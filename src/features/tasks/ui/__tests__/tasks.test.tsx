@@ -43,3 +43,13 @@ test('a failed load says so and can be tried again', async () => {
   expect(await screen.findByRole('checkbox', { name: /Water plants/ })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
 });
+
+test('a task row names only unusual priorities', async () => {
+  await app.value(app.tasks.create({ title: 'Ordinary', priority: 1 }));
+  await app.value(app.tasks.create({ title: 'Urgent', priority: 2 }));
+  await app.value(app.tasks.create({ title: 'Someday', priority: 0 }));
+  await show(app, <TasksScreen />);
+  expect(await screen.findByText('High priority')).toBeOnTheScreen();
+  expect(screen.getByText('Low priority')).toBeOnTheScreen();
+  expect(screen.queryByText('Medium priority')).toBeNull();
+});

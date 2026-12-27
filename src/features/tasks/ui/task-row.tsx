@@ -22,18 +22,18 @@ export function TaskRow({ task, today }: { task: Task; today: string }) {
   const act = useAction();
   const done = task.completedAt !== null;
   const overdue = !done && task.dueDate !== null && task.dueDate < today;
-  const priority = PRIORITIES[task.priority];
+  // Medium is the default, so only the unusual priorities are worth a label.
+  const priority = task.priority === 1 ? undefined : PRIORITIES[task.priority];
+  const high = task.priority === 2 && !done;
   const details = [
     task.dueDate && `${overdue ? 'Overdue: ' : ''}${describeDue(task.dueDate, today)}`,
-    task.priority > 0 && `${priority?.label} priority`,
+    priority && `${priority.label} priority`,
   ].filter(Boolean);
   return (
     <ListItem
       title={task.title}
       subtitle={details.join(' · ') || undefined}
-      subtitleColor={
-        overdue ? 'danger' : task.priority > 0 && !done ? (priority?.color ?? 'textMuted') : 'textMuted'
-      }
+      subtitleColor={overdue ? 'danger' : high ? 'priorityHigh' : 'textMuted'}
       strike={done}
       onPress={() => router.push(`/task/${task.id}`)}
       leading={
