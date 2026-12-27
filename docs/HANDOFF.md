@@ -8,6 +8,7 @@ rudraa-xd merged [pull request 1](https://github.com/rudraa-xd/NOTELY/pull/1) in
 - **ADR-020 to ADR-025 stay Proposed.** The merge and the AI-assisted recommendation on the pull request are not a recorded decision.
 - **Phone use:** a comment on the pull request (2026-12-27, AI-assisted, on rudraa-xd's account) reports that rudraa-xd confirmed the app was run on an iQOO Neo 10R and on Vasu's phone. Which [checklist](DEVICE_CHECKLIST.md) steps passed is not recorded.
 - **UI polish:** the items in [UI_POLISH.md](UI_POLISH.md) are merged (pull requests 2 to 6). No further features are planned.
+- **Brand refresh:** colors, type, radii, launcher icon and splash screen (`feat/ui-brand-refresh`). The current test app below predates it.
 - **Current test app:** `main` at `35df400`, checked on 2026-12-27 from a fresh clone: verify 187/187, `test:tz` 155/155 in three zones, `expo-doctor` 20/20, four-ABI release build and both audits pass. On the emulator (arm64), offline: installed over the `c20b0e2` app with data kept, 30-day chart, backup created and verified, wrong passphrase refused, restore. Schema version is unchanged (2).
 
 ## Answers to the review of 2026-12-24

@@ -3,6 +3,10 @@
 Format: [Keep a Changelog](https://keepachangelog.com). Newest first. Every merged PR adds a line under *Unreleased*. Implementation history only; decisions go in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## [Unreleased]
+### Changed
+- New brand identity: black, gray and orange in both themes, with an orange launcher icon and splash screen.
+- Quiet delete buttons use the destructive color.
+
 ### Fixed
 - A screen that cannot load its data says so and offers "Try again", instead of looking empty.
 - An empty planner day takes one line, so today stays in view.

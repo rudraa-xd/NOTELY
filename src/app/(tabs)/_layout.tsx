@@ -16,7 +16,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarHideOnKeyboard: true,
-        tabBarActiveTintColor: colors.primary,
+        tabBarActiveTintColor: colors.primaryText,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: { backgroundColor: colors.bg, borderTopColor: colors.border },
         sceneStyle: { backgroundColor: colors.bg },
@@ -28,7 +28,7 @@ export default function TabsLayout() {
           name={t.name}
           options={{
             title: t.title,
-            tabBarIcon: ({ focused }) => <Icon name={t.icon} color={focused ? 'primary' : 'textMuted'} />,
+            tabBarIcon: ({ focused }) => <Icon name={t.icon} color={focused ? 'primaryText' : 'textMuted'} />,
           }}
         />
       ))}

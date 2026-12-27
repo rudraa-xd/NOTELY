@@ -11,7 +11,8 @@ import { Icon, IconButton, Text, type IconName } from './layout';
 import { useTheme } from './theme';
 import { radius, space, TOUCH, type } from './tokens';
 
-type Kind = 'primary' | 'secondary' | 'danger' | 'ghost';
+/** `dangerQuiet` is a destructive action that asks for confirmation before it does anything. */
+type Kind = 'primary' | 'secondary' | 'danger' | 'ghost' | 'dangerQuiet';
 export function Button(p: {
   title: string;
   onPress: () => void;
@@ -24,7 +25,16 @@ export function Button(p: {
   const kind = p.kind ?? 'primary';
   const blocked = !!p.disabled || !!p.busy;
   const filled = kind === 'primary' || kind === 'danger';
-  const ink = filled ? 'onPrimary' : kind === 'ghost' ? 'primary' : 'text';
+  const ink =
+    kind === 'primary'
+      ? 'onPrimary'
+      : kind === 'danger'
+        ? 'onDanger'
+        : kind === 'ghost'
+          ? 'primaryText'
+          : kind === 'dangerQuiet'
+            ? 'danger'
+            : 'text';
   return (
     <Pressable
       accessibilityRole="button"
@@ -38,14 +48,14 @@ export function Button(p: {
         alignItems: 'center',
         justifyContent: 'center',
         gap: space.s2,
-        paddingHorizontal: kind === 'ghost' ? space.s2 : space.s4,
+        paddingHorizontal: kind === 'ghost' || kind === 'dangerQuiet' ? space.s2 : space.s4,
         paddingVertical: space.s2,
         borderRadius: radius.md,
         overflow: 'hidden',
         borderWidth: kind === 'secondary' ? 1 : 0,
         borderColor: colors.border,
         backgroundColor:
-          kind === 'primary' ? colors.primary : kind === 'danger' ? colors.danger : 'transparent',
+          kind === 'primary' ? colors.primary : kind === 'danger' ? colors.dangerFill : 'transparent',
         opacity: p.disabled ? 0.45 : 1,
       }}
     >
@@ -200,11 +210,11 @@ export function Checkbox(p: {
           borderWidth: 2,
           alignItems: 'center',
           justifyContent: 'center',
-          borderColor: p.checked ? colors.success : colors.textMuted,
-          backgroundColor: p.checked ? colors.success : 'transparent',
+          borderColor: p.checked ? colors.primary : colors.textMuted,
+          backgroundColor: p.checked ? colors.primary : 'transparent',
         }}
       >
-        {p.checked && <Icon name="check" size={16} color="bg" />}
+        {p.checked && <Icon name="check" size={16} color="onPrimary" />}
       </View>
     </Pressable>
   );
@@ -239,7 +249,7 @@ export function SwitchRow(p: {
         <RNSwitch
           value={p.value}
           trackColor={{ true: colors.primary, false: colors.border }}
-          thumbColor={p.value ? colors.bg : colors.textMuted}
+          thumbColor={p.value ? colors.onPrimary : colors.textMuted}
         />
       </View>
     </Pressable>
@@ -329,12 +339,12 @@ export function SegmentedControl<T extends string | number>(p: {
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderRadius: radius.md - 2,
-                backgroundColor: selected ? colors.bg : 'transparent',
+                backgroundColor: selected ? colors.elevated : 'transparent',
               }}
             >
               <Text
                 variant="bodySmall"
-                color={selected ? 'text' : 'textMuted'}
+                color={selected ? 'primaryText' : 'textMuted'}
                 style={selected && { fontWeight: '600' }}
               >
                 {o.label}

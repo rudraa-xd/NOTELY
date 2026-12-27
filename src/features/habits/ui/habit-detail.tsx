@@ -109,7 +109,12 @@ export function HabitDetail({ id }: { id: string }) {
             title={archived ? 'Bring back from archive' : 'Archive'}
             onPress={() => void act(habits.setArchived(id, !archived))}
           />
-          <Button kind="ghost" icon="trash-2" title="Delete with history" onPress={() => setConfirm(true)} />
+          <Button
+            kind="dangerQuiet"
+            icon="trash-2"
+            title="Delete with history"
+            onPress={() => setConfirm(true)}
+          />
           {confirm && (
             <DestructiveConfirmDialog
               title={`Delete ${habit.name}?`}
