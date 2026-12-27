@@ -10,6 +10,9 @@ Format: [Keep a Changelog](https://keepachangelog.com). Newest first. Every merg
 - Chips, text fields and calendar days have a touch target of at least 48 dp.
 - An empty Today view says so once. Statistics opens from Today, no longer also from Settings.
 - Habit rows show the last seven days. Task rows name only low and high priority.
+- The note editor shows "Saving…" or "Saved", and labels its heading and preview controls.
+- Empty task, note and streak lists offer a button. The daily chart has a caption, weekdays and counts.
+- The backup screen is shorter; the destination guidance appears when saving.
 
 ## First complete build (not released)
 ### Added (first complete build, 2026-12-24)
