@@ -50,7 +50,7 @@ const config: ExpoConfig = {
     allowBackup: false,
     blockedPermissions,
     adaptiveIcon: {
-      backgroundColor: '#2F5BEA',
+      backgroundColor: '#000000',
       foregroundImage: './assets/adaptive-icon.png',
       monochromeImage: './assets/adaptive-icon.png',
     },
@@ -59,14 +59,14 @@ const config: ExpoConfig = {
     'expo-router',
     ['expo-sqlite', { useSQLCipher: true, enableFTS: false }],
     ['expo-secure-store', { configureAndroidBackup: false }],
-    ['expo-notifications', { color: '#2F5BEA' }],
+    ['expo-notifications', { color: '#E85002' }],
     [
       'expo-splash-screen',
       {
         image: './assets/splash-icon.png',
         imageWidth: 96,
-        backgroundColor: '#FFFFFF',
-        dark: { backgroundColor: '#0E0F11', image: './assets/splash-icon.png' },
+        backgroundColor: '#F9F9F9',
+        dark: { backgroundColor: '#000000', image: './assets/splash-icon.png' },
       },
     ],
     './android-config/with-notely-android.js',
