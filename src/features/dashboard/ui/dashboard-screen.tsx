@@ -9,9 +9,8 @@ import {
   Banner,
   Button,
   Card,
-  Chip,
-  ChipRow,
   Divider,
+  Icon,
   IconButton,
   ProgressBar,
   Screen,
@@ -19,6 +18,7 @@ import {
   Text,
   LoadError,
   space,
+  type IconName,
 } from '@/design-system';
 import { describeOverdue } from '@/features/backup/ui/copy';
 import { HabitCheckRow } from '@/features/habits/ui/habit-check-row';
@@ -32,15 +32,32 @@ function Rows({ title, items }: { title: string; items: { key: string; row: Reac
   if (items.length === 0) return null;
   return (
     <Section title={title}>
-      <View>
+      {/* One glass panel for the whole section; the rows themselves stay plain. */}
+      <Card style={{ paddingVertical: space.s1, gap: space.s0 }}>
         {items.map((x, i) => (
           <View key={x.key}>
             {i > 0 && <Divider />}
             {x.row}
           </View>
         ))}
-      </View>
+      </Card>
     </Section>
+  );
+}
+
+/** One of the four quick actions. The tiles wrap when large text needs the room. */
+function ActionTile(p: { icon: IconName; label: string; hint: string; onPress: () => void }) {
+  return (
+    <Card
+      label={p.hint}
+      onPress={p.onPress}
+      style={{ flexGrow: 1, flexBasis: 72, alignItems: 'center', paddingHorizontal: space.s1, gap: space.s1 }}
+    >
+      <Icon name={p.icon} color="primaryText" />
+      <Text variant="bodySmall" style={{ textAlign: 'center' }}>
+        {p.label}
+      </Text>
+    </Card>
   );
 }
 
@@ -91,11 +108,11 @@ export function DashboardScreen() {
           action={<Button kind="ghost" title="Open backup" onPress={() => router.push('/backup')} />}
         />
       )}
-      <Card>
+      <Card style={{ padding: space.s5, gap: space.s3 }}>
         <Text variant="bodySmall" color="textMuted">
           Habits this week
         </Text>
-        <Text variant="heading">
+        <Text variant={week?.ratio == null ? 'title' : 'display'}>
           {weekError && !week
             ? 'Not available'
             : week?.ratio == null
@@ -104,22 +121,27 @@ export function DashboardScreen() {
         </Text>
         <ProgressBar value={week?.ratio ?? null} label="Habits this week" />
       </Card>
-      <ChipRow>
-        <Chip
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s2 }}>
+        <ActionTile
           icon="plus"
           label="Task"
           hint="New task for today"
           onPress={() => router.push(`/task/new?due=${today}`)}
         />
-        <Chip icon="plus" label="Note" hint="New note" onPress={() => router.push('/note/new')} />
-        <Chip
+        <ActionTile icon="plus" label="Note" hint="New note" onPress={() => router.push('/note/new')} />
+        <ActionTile
           icon="plus"
           label="Plan"
           hint="New planner item for today"
           onPress={() => router.push(`/planner/new?date=${today}`)}
         />
-        <Chip icon="check" label="Check in" hint="Habit check-in" onPress={() => router.push('/habits')} />
-      </ChipRow>
+        <ActionTile
+          icon="check"
+          label="Check in"
+          hint="Habit check-in"
+          onPress={() => router.push('/habits')}
+        />
+      </View>
       <Rows title="Tasks" items={taskItems} />
       <Rows title="Habits" items={habitItems} />
       <Rows title="Planner" items={planItems} />

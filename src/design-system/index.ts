@@ -2,6 +2,8 @@ export * from './controls';
 export * from './date';
 export * from './layout';
 export * from './load-error';
+export * from './motion';
 export * from './overlays';
+export * from './tab-bar';
 export * from './theme';
 export * from './tokens';

@@ -1,5 +1,14 @@
 import { brand, dark, light, type Colors } from '../tokens';
 
+/** The solid colour seen when an rgba layer is drawn over a hex colour. */
+const over = (rgba: string, hex: string) => {
+  const [r, g, b, a] = rgba.match(/[\d.]+/g)!.map(Number) as [number, number, number, number];
+  return `#${[r, g, b]
+    .map((v, i) => Math.round(v * a + parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16) * (1 - a)))
+    .map((v) => v.toString(16).padStart(2, '0'))
+    .join('')}`;
+};
+
 const luminance = (hex: string) => {
   const [r, g, b] = [1, 3, 5]
     .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -35,6 +44,25 @@ test.each([
   // Checkboxes, progress and chart bars are not text: 3:1 is enough.
   for (const ground of ['bg', 'surface', 'surfaceAlt', 'elevated'] as const)
     expect(ratio(c.primary, c[ground])).toBeGreaterThanOrEqual(3);
+});
+
+test.each([
+  ['light', light],
+  ['dark', dark],
+] as const)('%s theme: text stays readable on glass, under the highlight and the glow', (_name, c) => {
+  const lit = over(c.glow, c.bg);
+  const grounds = [c.bg, c.elevated]
+    .concat(lit)
+    .flatMap((base) => [over(c.glass, base), over(c.highlight, over(c.glass, base))])
+    .concat(lit, over(c.highlight, c.elevated));
+  for (const ink of TEXT)
+    for (const ground of grounds)
+      expect({ ink, ground, ok: ratio(c[ink], ground) >= 4.5 }).toEqual({ ink, ground, ok: true });
+  // The selected tab or segment label sits on an orange capsule inside a glass track.
+  for (const base of [c.bg, c.elevated]) {
+    const capsule = over(c.accentGlass, over(c.glass, base));
+    expect(ratio(c.primaryText, capsule)).toBeGreaterThanOrEqual(4.5);
+  }
 });
 
 test('both themes are built on the approved brand values', () => {

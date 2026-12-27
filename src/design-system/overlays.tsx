@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, TextField } from './controls';
 import { IconButton, Text } from './layout';
 import { useTheme } from './theme';
-import { radius, space } from './tokens';
+import { radius, sheen, space } from './tokens';
 
 const SCRIM = 'rgba(0,0,0,0.6)';
 
@@ -26,7 +26,10 @@ export function Dialog(p: { title: string; onClose: () => void; children: ReactN
           accessibilityViewIsModal
           style={{
             backgroundColor: colors.elevated,
-            borderRadius: radius.lg,
+            borderWidth: 1,
+            borderColor: colors.glassBorder,
+            experimental_backgroundImage: sheen(colors.highlight),
+            borderRadius: radius.xl,
             padding: space.s5,
             gap: space.s4,
             maxHeight: '90%',
@@ -112,11 +115,25 @@ export function BottomSheet(p: { title: string; onClose: () => void; children: R
           accessibilityViewIsModal
           style={{
             backgroundColor: colors.elevated,
-            borderTopLeftRadius: radius.lg,
-            borderTopRightRadius: radius.lg,
+            borderWidth: 1,
+            borderBottomWidth: 0,
+            borderColor: colors.glassBorder,
+            experimental_backgroundImage: sheen(colors.highlight),
+            borderTopLeftRadius: radius.xl,
+            borderTopRightRadius: radius.xl,
             maxHeight: '80%',
           }}
         >
+          <View
+            style={{
+              alignSelf: 'center',
+              width: 36,
+              height: 4,
+              marginTop: space.s2,
+              borderRadius: radius.pill,
+              backgroundColor: colors.border,
+            }}
+          />
           <View
             style={{
               flexDirection: 'row',

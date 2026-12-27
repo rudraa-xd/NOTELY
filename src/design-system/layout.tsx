@@ -12,8 +12,9 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PressableScale } from './motion';
 import { useTheme } from './theme';
-import { BRAND_GRADIENT, radius, space, TOUCH, type, type Colors, type TypeToken } from './tokens';
+import { BRAND_GRADIENT, glass, radius, space, TOUCH, type, type Colors, type TypeToken } from './tokens';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
 
@@ -124,7 +125,7 @@ export interface ScreenProps {
   footer?: ReactNode;
   children: ReactNode;
 }
-function useKeyboardState(): boolean {
+export function useKeyboardShown(): boolean {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const subs = [
@@ -149,7 +150,7 @@ export function Screen({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   // The keyboard covers the navigation bar, so its space is only kept free while no keyboard shows.
-  const keyboard = useKeyboardState();
+  const keyboard = useKeyboardShown();
   const bottom = root || keyboard ? 0 : insets.bottom;
   return (
     <View
@@ -161,6 +162,18 @@ export function Screen({
         paddingRight: insets.right,
       }}
     >
+      {/* Ambient light behind the header. Drawn once; it does not move. */}
+      <View
+        pointerEvents="none"
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 320,
+          experimental_backgroundImage: `radial-gradient(circle at 85% 0%, ${colors.glow} 0%, ${colors.glowOff} 70%)`,
+        }}
+      />
       <AppBar title={title} onBack={onBack} actions={actions} large={!!root} />
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         {scroll ? (
@@ -188,8 +201,8 @@ export function Screen({
               paddingTop: space.s3,
               paddingBottom: bottom + space.s3,
               borderTopWidth: 1,
-              borderColor: colors.border,
-              backgroundColor: colors.bg,
+              borderColor: colors.glassBorder,
+              backgroundColor: colors.glass,
             }}
           >
             {footer}
@@ -213,23 +226,23 @@ export function Card({
 }) {
   const { colors } = useTheme();
   const box: ViewStyle = {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    ...glass(colors),
+    borderRadius: radius.lg,
     padding: space.s4,
     gap: space.s2,
     overflow: 'hidden',
   };
   if (!onPress) return <View style={[box, style]}>{children}</View>;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      android_ripple={{ color: colors.surfaceAlt }}
+      android_ripple={{ color: colors.glassBorder }}
       style={[box, style]}
     >
       {children}
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -309,11 +322,25 @@ export function EmptyState(p: {
   body?: string | undefined;
   action?: ReactNode;
 }) {
+  const { colors } = useTheme();
   return (
     <View
       style={{ alignItems: 'center', gap: space.s2, paddingVertical: space.s6, paddingHorizontal: space.s5 }}
     >
-      <Icon name={p.icon} color="textMuted" size={28} />
+      <View
+        style={[
+          glass(colors),
+          {
+            width: 64,
+            height: 64,
+            borderRadius: radius.pill,
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+        ]}
+      >
+        <Icon name={p.icon} color="textMuted" size={28} />
+      </View>
       <Text style={{ textAlign: 'center', fontWeight: '600' }}>{p.title}</Text>
       {!!p.body && (
         <Text variant="bodySmall" color="textMuted" style={{ textAlign: 'center' }}>
@@ -336,15 +363,16 @@ export function Banner(p: { tone: keyof typeof BANNER; text: string; action?: Re
   return (
     <View
       accessibilityRole="alert"
-      style={{
-        flexDirection: 'row',
-        gap: space.s3,
-        padding: space.s3,
-        borderRadius: radius.md,
-        borderWidth: 1,
-        borderColor: colors[color],
-        backgroundColor: colors.surface,
-      }}
+      style={[
+        glass(colors),
+        {
+          flexDirection: 'row',
+          gap: space.s3,
+          padding: space.s3,
+          borderRadius: radius.md,
+          borderColor: colors[color],
+        },
+      ]}
     >
       <View style={{ paddingTop: 1 }}>
         <Icon name={icon} color={color} size={20} />

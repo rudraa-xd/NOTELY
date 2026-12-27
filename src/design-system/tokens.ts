@@ -1,4 +1,6 @@
 /** DESIGN.md sections 2 to 4. Screens never hardcode colors, sizes or fonts. */
+import type { ViewStyle } from 'react-native';
+
 /** The approved brand values. Themes below are built from these; tints exist only for contrast. */
 export const brand = {
   orange: '#E85002',
@@ -38,12 +40,22 @@ export interface Colors {
   priorityLow: string;
   priorityMed: string;
   priorityHigh: string;
+  /** Liquid glass: a translucent layer over `bg` or `elevated`, with no blur. */
+  glass: string;
+  glassBorder: string;
+  /** The light caught along the top edge of a glass surface. */
+  highlight: string;
+  /** The ambient light at the top of a screen, and the same colour faded out. */
+  glow: string;
+  glowOff: string;
+  /** The orange tint behind the selected tab. */
+  accentGlass: string;
 }
 export const dark: Colors = {
   bg: brand.black,
   surface: brand.darkGray,
   surfaceAlt: '#222222',
-  elevated: brand.darkGray,
+  elevated: '#111111',
   text: brand.white,
   textMuted: brand.lightGray,
   border: brand.gray,
@@ -60,6 +72,12 @@ export const dark: Colors = {
   priorityLow: brand.lightGray,
   priorityMed: '#F2C94C',
   priorityHigh: '#FF7A7A',
+  glass: 'rgba(255,255,255,0.08)',
+  glassBorder: 'rgba(255,255,255,0.14)',
+  highlight: 'rgba(255,255,255,0.06)',
+  glow: 'rgba(232,80,2,0.16)',
+  glowOff: 'rgba(232,80,2,0)',
+  accentGlass: 'rgba(232,80,2,0.24)',
 };
 export const light: Colors = {
   bg: brand.white,
@@ -82,10 +100,26 @@ export const light: Colors = {
   priorityLow: brand.gray,
   priorityMed: '#755500',
   priorityHigh: '#C10801',
+  glass: 'rgba(255,255,255,0.72)',
+  glassBorder: 'rgba(0,0,0,0.09)',
+  highlight: 'rgba(255,255,255,0.9)',
+  glow: 'rgba(232,80,2,0.10)',
+  glowOff: 'rgba(232,80,2,0)',
+  accentGlass: 'rgba(232,80,2,0.13)',
 };
 export const space = { s0: 0, s1: 4, s2: 8, s3: 12, s4: 16, s5: 24, s6: 32, s7: 48 } as const;
-export const radius = { sm: 6, md: 10, lg: 16, pill: 999 } as const;
+export const radius = { sm: 6, md: 12, lg: 20, xl: 28, pill: 999 } as const;
 export const TOUCH = 48;
+
+/** A sheen along the top edge. Fixed depth, so it costs the same on a tall card as on a button. */
+export const sheen = (color: string) => `linear-gradient(180deg, ${color} 0px, rgba(255,255,255,0) 40px)`;
+/** The one recipe for a glass surface. Static: no blur, no animation. */
+export const glass = (c: Colors): ViewStyle => ({
+  backgroundColor: c.glass,
+  borderWidth: 1,
+  borderColor: c.glassBorder,
+  experimental_backgroundImage: sheen(c.highlight),
+});
 export const type = {
   display: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.5 },
   title: { fontSize: 22, lineHeight: 28, fontWeight: '600', letterSpacing: -0.25 },
