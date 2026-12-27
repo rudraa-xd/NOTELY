@@ -97,7 +97,6 @@ npm run verify                               # typecheck + lint + tests
 npx expo prebuild --platform android --clean
 cd android ; .\gradlew.bat assembleRelease ; cd ..
 # output: android\app\build\outputs\apk\release\app-release.apk
-# that APK is universal (four ABIs); for a smaller ARM64-only one see PERFORMANCE.md section 1
 npm run audit:manifest                       # permissions allowlist check on the release build
 ```
 Physical device: enable Developer options → USB debugging, `adb devices` must list it. Never commit keystores or passwords. EAS, `eas build`, `eas update`, Expo Snack and web/cloud IDEs are not used.
