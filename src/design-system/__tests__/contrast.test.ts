@@ -51,10 +51,12 @@ test.each([
   ['dark', dark],
 ] as const)('%s theme: text stays readable on glass, under the highlight and the glow', (_name, c) => {
   const lit = over(c.glow, c.bg);
+  const deep = over(c.glowDeep, c.bg);
   const grounds = [c.bg, c.elevated]
-    .concat(lit)
+    .concat(lit, deep)
     .flatMap((base) => [over(c.glass, base), over(c.highlight, over(c.glass, base))])
-    .concat(lit, over(c.highlight, c.elevated));
+    // Plain text on the lights, and the bar over the worst thing that can pass under it.
+    .concat(lit, deep, over(c.highlight, c.elevated), over(c.bar, c.text), over(c.bar, c.bg));
   for (const ink of TEXT)
     for (const ground of grounds)
       expect({ ink, ground, ok: ratio(c[ink], ground) >= 4.5 }).toEqual({ ink, ground, ok: true });

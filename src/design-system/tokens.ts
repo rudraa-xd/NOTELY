@@ -44,9 +44,13 @@ export interface Colors {
   glassBorder: string;
   /** The light caught along the top edge of a glass surface. */
   highlight: string;
-  /** The ambient light at the top of a screen, and the same colour faded out. */
+  /** The bright rim on the upper edge of a glass surface. */
+  rim: string;
+  /** The still coloured light behind every screen: without something behind it, glass looks flat. */
   glow: string;
-  glowOff: string;
+  glowDeep: string;
+  /** The floating tab bar: nearly opaque, so labels stay readable over the rows passing under it. */
+  bar: string;
   /** The orange tint behind the selected tab. */
   accentGlass: string;
 }
@@ -73,8 +77,10 @@ export const dark: Colors = {
   glass: 'rgba(255,255,255,0.08)',
   glassBorder: 'rgba(255,255,255,0.14)',
   highlight: 'rgba(255,255,255,0.06)',
-  glow: 'rgba(232,80,2,0.16)',
-  glowOff: 'rgba(232,80,2,0)',
+  rim: 'rgba(255,255,255,0.28)',
+  glow: 'rgba(232,80,2,0.20)',
+  glowDeep: 'rgba(193,8,1,0.22)',
+  bar: 'rgba(24,22,21,0.86)',
   accentGlass: 'rgba(232,80,2,0.24)',
 };
 export const light: Colors = {
@@ -100,8 +106,10 @@ export const light: Colors = {
   glass: 'rgba(255,255,255,0.72)',
   glassBorder: 'rgba(0,0,0,0.09)',
   highlight: 'rgba(255,255,255,0.9)',
-  glow: 'rgba(232,80,2,0.10)',
-  glowOff: 'rgba(232,80,2,0)',
+  rim: '#FFFFFF',
+  glow: 'rgba(232,80,2,0.16)',
+  glowDeep: 'rgba(193,8,1,0.09)',
+  bar: 'rgba(255,255,255,0.92)',
   accentGlass: 'rgba(232,80,2,0.13)',
 };
 export const space = { s0: 0, s1: 4, s2: 8, s3: 12, s4: 16, s5: 24, s6: 32, s7: 48 } as const;
@@ -116,7 +124,17 @@ export const glass = (c: Colors): ViewStyle => ({
   borderWidth: 1,
   borderColor: c.glassBorder,
   experimental_backgroundImage: sheen(c.highlight),
+  boxShadow: `inset 0px 1px 1px 0px ${c.rim}`,
 });
+/** Three soft pools of light. One static layer per screen. */
+export const ambient = (c: Colors) =>
+  [
+    `radial-gradient(circle at 90% 4%, ${c.glow} 0%, rgba(232,80,2,0) 45%)`,
+    `radial-gradient(circle at 0% 45%, ${c.glowDeep} 0%, rgba(193,8,1,0) 50%)`,
+    `radial-gradient(circle at 100% 85%, ${c.glow} 0%, rgba(232,80,2,0) 45%)`,
+  ].join(', ');
+/** Height of the floating tab bar above the system inset: what a tab's last row must clear. */
+export const TAB_BAR = 78;
 export const type = {
   display: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.5 },
   title: { fontSize: 22, lineHeight: 28, fontWeight: '600', letterSpacing: -0.25 },

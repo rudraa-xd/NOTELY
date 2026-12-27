@@ -21,6 +21,7 @@ export function PressableScale({
 }: Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle> }) {
   const { reduceMotion } = useTheme();
   const [scale] = useState(() => new Animated.Value(1));
+  const [down, setDown] = useState(false);
   const to = (toValue: number) => {
     if (reduceMotion) return scale.setValue(1);
     Animated.spring(scale, { toValue, speed: 40, bounciness: 6, useNativeDriver: true }).start();
@@ -29,14 +30,17 @@ export function PressableScale({
     <AnimatedPressable
       {...rest}
       onPressIn={(e) => {
+        setDown(true);
         to(0.96);
         onPressIn?.(e);
       }}
       onPressOut={(e) => {
+        setDown(false);
         to(1);
         onPressOut?.(e);
       }}
-      style={[style, { transform: [{ scale }] }]}
+      // With reduced motion nothing shrinks, so the press shows as a dim instead.
+      style={[style, { transform: [{ scale }] }, reduceMotion && down && { opacity: 0.7 }]}
     />
   );
 }
@@ -52,6 +56,8 @@ function useSlide(index: number) {
       stiffness: 260,
       damping: 24,
       mass: 0.9,
+      // The ends of a row are walls: the capsule must not poke out of the bar.
+      overshootClamping: true,
       useNativeDriver: true,
     });
     spring.start();
@@ -77,8 +83,18 @@ export function SlideThumb(p: { index: number; width: number; corner?: number })
         borderRadius: p.corner ?? radius.md - 2,
         borderWidth: 1,
         borderColor: colors.glassBorder,
+        boxShadow: `inset 0px 1px 1px 0px ${colors.rim}`,
         backgroundColor: colors.accentGlass,
-        transform: [{ translateX: Animated.multiply(position, step) }],
+        // Stretches on the way, like a drop of liquid, and is itself again on arrival.
+        transform: [
+          { translateX: Animated.multiply(position, step) },
+          {
+            scaleX: Animated.modulo(position, 1).interpolate({
+              inputRange: [0, 0.5, 1],
+              outputRange: [1, 1.3, 1],
+            }),
+          },
+        ],
       }}
     />
   );

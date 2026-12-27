@@ -25,14 +25,18 @@ export function GlassTabBar({ items, index }: { items: TabItem[]; index: number 
   return (
     <View
       style={{
-        backgroundColor: colors.bg,
-        paddingTop: space.s1,
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        bottom: 0,
         paddingBottom: insets.bottom + space.s2,
         paddingLeft: insets.left + space.s3,
         paddingRight: insets.right + space.s3,
       }}
     >
-      <View style={[glass(colors), { borderRadius: radius.xl, padding: space.s1 }]}>
+      <View
+        style={[glass(colors), { backgroundColor: colors.bar, borderRadius: radius.xl, padding: space.s1 }]}
+      >
         <View
           accessibilityRole="tablist"
           onLayout={(e) => setWidth(e.nativeEvent.layout.width)}

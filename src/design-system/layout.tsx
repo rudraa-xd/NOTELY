@@ -14,7 +14,18 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale } from './motion';
 import { useTheme } from './theme';
-import { BRAND_GRADIENT, glass, radius, space, TOUCH, type, type Colors, type TypeToken } from './tokens';
+import {
+  ambient,
+  BRAND_GRADIENT,
+  glass,
+  radius,
+  space,
+  TAB_BAR,
+  TOUCH,
+  type,
+  type Colors,
+  type TypeToken,
+} from './tokens';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
 
@@ -137,6 +148,12 @@ export function useKeyboardShown(): boolean {
   return shown;
 }
 
+/** Room a tab screen's scrolling content leaves at the end, so rows scroll under the bar and clear it. */
+export function useTabBarSpace(): number {
+  const insets = useSafeAreaInsets();
+  return useKeyboardShown() ? 0 : TAB_BAR + insets.bottom;
+}
+
 export function Screen({
   title,
   onBack,
@@ -151,7 +168,8 @@ export function Screen({
   const insets = useSafeAreaInsets();
   // The keyboard covers the navigation bar, so its space is only kept free while no keyboard shows.
   const keyboard = useKeyboardShown();
-  const bottom = root || keyboard ? 0 : insets.bottom;
+  const bar = useTabBarSpace();
+  const bottom = root ? bar : keyboard ? 0 : insets.bottom;
   return (
     <View
       style={{
@@ -162,16 +180,15 @@ export function Screen({
         paddingRight: insets.right,
       }}
     >
-      {/* Ambient light behind the header. Drawn once; it does not move. */}
       <View
         pointerEvents="none"
         style={{
           position: 'absolute',
           top: 0,
+          bottom: 0,
           left: 0,
           right: 0,
-          height: 320,
-          experimental_backgroundImage: `radial-gradient(circle at 85% 0%, ${colors.glow} 0%, ${colors.glowOff} 70%)`,
+          experimental_backgroundImage: ambient(colors),
         }}
       />
       <AppBar title={title} onBack={onBack} actions={actions} large={!!root} />
@@ -189,7 +206,7 @@ export function Screen({
             {children}
           </ScrollView>
         ) : (
-          <View style={{ flex: 1, paddingBottom: bottom }}>{children}</View>
+          <View style={{ flex: 1, paddingBottom: root ? 0 : bottom }}>{children}</View>
         )}
         {floating && (
           <View style={{ position: 'absolute', right: space.s4, bottom: bottom + space.s4 }}>{floating}</View>
@@ -238,7 +255,6 @@ export function Card({
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      android_ripple={{ color: colors.glassBorder }}
       style={[box, style]}
     >
       {children}

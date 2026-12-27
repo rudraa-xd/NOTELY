@@ -13,6 +13,7 @@ import {
   Fab,
   IconButton,
   Screen,
+  useTabBarSpace,
   TextField,
   space,
   LoadError,
@@ -37,6 +38,7 @@ export const useNotesFilter = create<NotesFilter>((set) => ({
 export function NotesScreen() {
   const { notes, folders, tags } = useServices();
   const filter = useNotesFilter();
+  const tabBar = useTabBarSpace();
   const [text, setText] = useState('');
   const needle = useDeferredValue(text.trim());
   const [limit, setLimit] = useState(PAGE);
@@ -82,7 +84,7 @@ export function NotesScreen() {
         keyboardShouldPersistTaps="handled"
         onEndReachedThreshold={0.5}
         onEndReached={() => data && data.length >= limit && setLimit(limit + PAGE)}
-        contentContainerStyle={{ paddingHorizontal: space.s4, paddingBottom: 96 }}
+        contentContainerStyle={{ paddingHorizontal: space.s4, paddingBottom: 96 + tabBar }}
         ListHeaderComponent={
           <View style={{ gap: space.s3, paddingVertical: space.s2 }}>
             <TextField

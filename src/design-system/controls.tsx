@@ -42,7 +42,6 @@ export function Button(p: {
       accessibilityState={{ disabled: blocked, busy: !!p.busy }}
       disabled={blocked}
       onPress={p.onPress}
-      android_ripple={{ color: filled ? colors.border : colors.surfaceAlt }}
       style={{
         minHeight: TOUCH,
         flexDirection: 'row',
@@ -87,7 +86,6 @@ export function Fab({ label, onPress }: { label: string; onPress: () => void }) 
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      android_ripple={{ color: colors.border }}
       style={{
         width: 60,
         height: 60,

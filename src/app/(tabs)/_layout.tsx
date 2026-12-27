@@ -10,10 +10,14 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 ];
 
 export default function TabsLayout() {
-  const { colors } = useTheme();
+  const { colors, reduceMotion } = useTheme();
   return (
     <Tabs
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: colors.bg },
+        animation: reduceMotion ? 'none' : 'shift',
+      }}
       tabBar={({ state, emitter, navigateToTab }) => (
         <GlassTabBar
           index={state.index}
