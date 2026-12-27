@@ -1,7 +1,14 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PanResponder, View } from 'react-native';
-import { GlassTabBar, isSideways, swipeTarget, useTheme, type IconName } from '@/design-system';
+import {
+  GlassTabBar,
+  isSideways,
+  swipeTarget,
+  useTabBarSpace,
+  useTheme,
+  type IconName,
+} from '@/design-system';
 
 const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Today', icon: 'sun' },
@@ -15,18 +22,26 @@ export default function TabsLayout() {
   const { colors, reduceMotion } = useTheme();
   // Where the tabs are now, for the swipe across a screen.
   const tabs = useRef({ index: 0, open: (_: number) => {} });
-  const swipe = useRef(
+  // Touches on the bar belong to the bar, which has its own drag.
+  const barSpace = useTabBarSpace();
+  const [height, setHeight] = useState(0);
+  const barTop = useRef(Infinity);
+  useEffect(() => {
+    barTop.current = height ? height - barSpace : Infinity;
+  }, [height, barSpace]);
+  const [swipe] = useState(() =>
     PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (_, g) => isSideways(g.dx, g.dy),
+      onMoveShouldSetPanResponderCapture: (e, g) =>
+        e.nativeEvent.pageY < barTop.current && isSideways(g.dx, g.dy),
       onPanResponderRelease: (_, g) => {
         const { index, open } = tabs.current;
         const to = swipeTarget(index, g.dx, TABS.length);
         if (to !== index) open(to);
       },
     }),
-  ).current;
+  );
   return (
-    <View style={{ flex: 1 }} {...swipe.panHandlers}>
+    <View style={{ flex: 1 }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)} {...swipe.panHandlers}>
       <Tabs
         screenOptions={{
           headerShown: false,
