@@ -27,7 +27,10 @@ export interface Colors {
   primaryText: string;
   success: string;
   warning: string;
+  /** Danger as text, icons and borders. */
   danger: string;
+  /** The fill of a destructive button: the deep red of the brand gradient, in both themes. */
+  dangerFill: string;
   onDanger: string;
   /** Snackbar. */
   inverse: string;
@@ -50,7 +53,8 @@ export const dark: Colors = {
   success: '#5FD08A',
   warning: '#F2C94C',
   danger: '#FF7A7A',
-  onDanger: brand.black,
+  dangerFill: '#C10801',
+  onDanger: brand.white,
   inverse: brand.white,
   onInverse: brand.black,
   priorityLow: brand.lightGray,
@@ -71,6 +75,7 @@ export const light: Colors = {
   success: '#1B6E3C',
   warning: '#755500',
   danger: '#C10801',
+  dangerFill: '#C10801',
   onDanger: brand.white,
   inverse: brand.darkGray,
   onInverse: brand.white,

@@ -30,7 +30,7 @@ test.each([
     for (const ground of ['bg', 'surface', 'surfaceAlt', 'elevated'] as const)
       expect({ ink, ground, ok: ratio(c[ink], c[ground]) >= 4.5 }).toEqual({ ink, ground, ok: true });
   expect(ratio(c.onPrimary, c.primary)).toBeGreaterThanOrEqual(4.5);
-  expect(ratio(c.onDanger, c.danger)).toBeGreaterThanOrEqual(4.5);
+  expect(ratio(c.onDanger, c.dangerFill)).toBeGreaterThanOrEqual(4.5);
   expect(ratio(c.onInverse, c.inverse)).toBeGreaterThanOrEqual(4.5);
   // Checkboxes, progress and chart bars are not text: 3:1 is enough.
   for (const ground of ['bg', 'surface', 'surfaceAlt', 'elevated'] as const)

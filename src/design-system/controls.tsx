@@ -52,7 +52,7 @@ export function Button(p: {
         borderWidth: kind === 'secondary' ? 1 : 0,
         borderColor: colors.border,
         backgroundColor:
-          kind === 'primary' ? colors.primary : kind === 'danger' ? colors.danger : 'transparent',
+          kind === 'primary' ? colors.primary : kind === 'danger' ? colors.dangerFill : 'transparent',
         opacity: p.disabled ? 0.45 : 1,
       }}
     >
@@ -246,7 +246,7 @@ export function SwitchRow(p: {
         <RNSwitch
           value={p.value}
           trackColor={{ true: colors.primary, false: colors.border }}
-          thumbColor={p.value ? colors.onPrimary : colors.bg}
+          thumbColor={p.value ? colors.onPrimary : colors.textMuted}
         />
       </View>
     </Pressable>
@@ -336,12 +336,12 @@ export function SegmentedControl<T extends string | number>(p: {
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderRadius: radius.md - 2,
-                backgroundColor: selected ? colors.primary : 'transparent',
+                backgroundColor: selected ? colors.elevated : 'transparent',
               }}
             >
               <Text
                 variant="bodySmall"
-                color={selected ? 'onPrimary' : 'textMuted'}
+                color={selected ? 'primaryText' : 'textMuted'}
                 style={selected && { fontWeight: '600' }}
               >
                 {o.label}
