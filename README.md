@@ -2,7 +2,7 @@
 
 Lightweight, **offline-first** personal productivity workspace for Android, inspired by Notion but intentionally small: tasks, habits, notes, weekly planner, statistics, and a first-class **encrypted manual backup & restore**. No account, no backend, no cloud sync, no telemetry, no ads, no third-party AI.
 
-> **Status: first complete build, in review.** It runs on an Android emulator. It has not been tested on a physical phone and there is no signed release yet. What is left: [docs/HANDOFF.md](docs/HANDOFF.md) · progress: [TASKS.md](TASKS.md).
+> **Status: first complete build, in review.** It runs on an Android emulator. It has not been tested on a physical phone and there is no signed release yet. What is left: [docs/HANDOFF.md](docs/HANDOFF.md) · progress: [TASKS.md](TASKS.md). Encryption licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Features (MVP)
 Dashboard · Tasks · Notes (folders, tags, search, pin, archive, Markdown basics) · Habits (weekly schedules, streaks, history) · Planner (weekly, recurring) · Statistics · Settings · **Backup & Restore** (passphrase-encrypted `.notelybak` file saved where *you* choose; local reminders counted from your last *verified* backup; replace-all restore). Details: [docs/PRD.md](docs/PRD.md).
