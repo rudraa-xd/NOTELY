@@ -19,6 +19,7 @@ import {
   type,
   useTheme,
   type IconName,
+  TOUCH,
 } from '@/design-system';
 import { applyFormat, toggleCheckbox, type Format } from './markdown';
 import { MarkdownView } from './markdown-view';
@@ -101,7 +102,12 @@ export function NoteEditor({ id, folderId }: { id?: string; folderId?: string })
             maxFontSizeMultiplier={2}
             style={[
               type.title,
-              { color: colors.text, paddingHorizontal: space.s4, paddingVertical: space.s2 },
+              {
+                minHeight: TOUCH,
+                color: colors.text,
+                paddingHorizontal: space.s4,
+                paddingVertical: space.s2,
+              },
             ]}
           />
           <TextInput

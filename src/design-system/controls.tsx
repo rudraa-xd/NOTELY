@@ -141,7 +141,13 @@ export function TextField({ label, error, secret, hideLabel, ref, multiline, ...
           }}
           style={[
             type.body,
-            { flex: 1, color: colors.text, paddingHorizontal: space.s3, paddingVertical: space.s2 },
+            {
+              flex: 1,
+              minHeight: TOUCH,
+              color: colors.text,
+              paddingHorizontal: space.s3,
+              paddingVertical: space.s2,
+            },
             multiline && { minHeight: 96, textAlignVertical: 'top' },
           ]}
         />
@@ -254,22 +260,27 @@ export function Chip(p: {
       accessibilityLabel={p.hint ?? p.label}
       accessibilityState={{ selected: !!p.selected }}
       onPress={p.onPress}
-      hitSlop={{ top: 6, bottom: 6 }}
-      style={{
-        minHeight: 36,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.s1,
-        paddingHorizontal: space.s3,
-        paddingVertical: space.s1,
-        borderRadius: radius.pill,
-        backgroundColor: p.selected ? colors.primary : colors.surfaceAlt,
-      }}
+      // The pill stays small; the area that takes the touch is a full target.
+      style={{ minHeight: TOUCH, minWidth: TOUCH, justifyContent: 'center' }}
     >
-      {p.icon && <Icon name={p.icon} size={16} color={p.selected ? 'onPrimary' : 'text'} />}
-      <Text variant="bodySmall" color={p.selected ? 'onPrimary' : 'text'}>
-        {p.label}
-      </Text>
+      <View
+        style={{
+          minHeight: 36,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: space.s1,
+          paddingHorizontal: space.s3,
+          paddingVertical: space.s1,
+          borderRadius: radius.pill,
+          backgroundColor: p.selected ? colors.primary : colors.surfaceAlt,
+        }}
+      >
+        {p.icon && <Icon name={p.icon} size={16} color={p.selected ? 'onPrimary' : 'text'} />}
+        <Text variant="bodySmall" color={p.selected ? 'onPrimary' : 'text'}>
+          {p.label}
+        </Text>
+      </View>
     </Pressable>
   );
 }
