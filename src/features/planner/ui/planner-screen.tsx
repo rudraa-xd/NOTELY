@@ -3,9 +3,20 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { create } from 'zustand';
 import type { PlannerOccurrence } from '@/core/contracts';
-import { usePreference, useQuery, useServices, useToday } from '@/core/services';
+import { refreshData, usePreference, useQuery, useServices, useToday } from '@/core/services';
 import { addDays, formatLocalDate } from '@/core/time';
-import { Button, Chip, Divider, Fab, IconButton, Screen, Section, Text, WeekStrip } from '@/design-system';
+import {
+  Button,
+  Chip,
+  Divider,
+  Fab,
+  IconButton,
+  Screen,
+  Section,
+  Text,
+  WeekStrip,
+  LoadError,
+} from '@/design-system';
 import { OccurrenceSheet } from './occurrence-sheet';
 import { PlannerRow } from './planner-row';
 
@@ -26,7 +37,7 @@ export function PlannerScreen() {
   const week = time.weekDates(selected, weekStart);
   const from = week[0] ?? selected;
   const to = week[6] ?? selected;
-  const { data } = useQuery(() => planner.getRange(from, to), [from, to]);
+  const { data, error } = useQuery(() => planner.getRange(from, to), [from, to]);
   const on = (d: string) => data?.filter((o) => o.date === d) ?? [];
   return (
     <Screen
@@ -52,6 +63,7 @@ export function PlannerScreen() {
           setWholeWeek(false);
         }}
       />
+      {error && <LoadError onRetry={refreshData} />}
       {(wholeWeek ? week : [selected]).map((d) => (
         <Section key={d} title={d === today ? 'Today' : formatLocalDate(d, 'EEEE d MMM')}>
           {data && on(d).length === 0 && (
