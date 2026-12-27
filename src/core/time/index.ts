@@ -1,10 +1,11 @@
-// Each function has its own entry point: Metro does not tree-shake, so 'date-fns' would bundle all of it.
-import { addDays as addCalendarDays } from 'date-fns/addDays';
-import { addMonths } from 'date-fns/addMonths';
-import { differenceInCalendarDays } from 'date-fns/differenceInCalendarDays';
-import { endOfMonth } from 'date-fns/endOfMonth';
-import { format } from 'date-fns/format';
-import { parse as parseDate } from 'date-fns/parse';
+import {
+  addDays as addCalendarDays,
+  addMonths,
+  differenceInCalendarDays,
+  endOfMonth,
+  format,
+  parse as parseDate,
+} from 'date-fns';
 import type { EpochMs, LocalDate, PlannerRecurrence, TimeService, WeekStart } from '@/core/contracts';
 
 export interface Clock {
