@@ -1,5 +1,6 @@
 import { render, screen, userEvent } from '@testing-library/react-native';
 import TabsLayout from '../../app/(tabs)/_layout';
+import { isSideways, swipeTarget } from '../tab-bar';
 
 const NAMES = ['index', 'tasks', 'notes', 'habits', 'planner'];
 const mockNavigate = jest.fn();
@@ -29,4 +30,14 @@ test('the tab bar marks the current tab, and a press goes to another one', async
   await user.press(screen.getByRole('tab', { name: 'Notes' }));
   expect(mockEmit).toHaveBeenLastCalledWith({ type: 'tabPress', target: 'notes', canPreventDefault: true });
   expect(mockNavigate).toHaveBeenCalledWith('notes');
+});
+
+test('a swipe opens the neighbouring tab, and a scroll or a small nudge does not', () => {
+  expect(isSideways(-80, 10)).toBe(true);
+  expect(isSideways(40, 60)).toBe(false);
+  expect(swipeTarget(1, -80, 5)).toBe(2);
+  expect(swipeTarget(1, 80, 5)).toBe(0);
+  expect(swipeTarget(1, 30, 5)).toBe(1);
+  expect(swipeTarget(0, 80, 5)).toBe(0);
+  expect(swipeTarget(4, -80, 5)).toBe(4);
 });

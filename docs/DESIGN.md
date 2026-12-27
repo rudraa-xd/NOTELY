@@ -80,7 +80,7 @@ The identity is dark-first: the dark theme is the reference and the light theme 
 
 ## 6. Navigation
 
-A floating glass tab bar that content scrolls under; its capsule stretches and slides to the selected tab, and the screens shift. It hides while the keyboard is open. Tabs: **Today** (dashboard), **Tasks**, **Notes**, **Habits**, **Planner**; Statistics and Settings reachable from Today and a header action. Stack screens for editors and Backup & Restore. Back always returns to the prior context; no hidden gestures required.
+A floating glass tab bar that content scrolls under; its capsule stretches and slides to the selected tab, and the screens shift. Swiping across a tab screen opens its neighbour, and dragging along the bar carries the capsule. It hides while the keyboard is open. Tabs: **Today** (dashboard), **Tasks**, **Notes**, **Habits**, **Planner**; Statistics and Settings reachable from Today and a header action. Stack screens for editors and Backup & Restore. Back always returns to the prior context; no hidden gestures required.
 
 ## 7. Interaction rules
 
