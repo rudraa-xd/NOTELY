@@ -13,6 +13,7 @@ import {
   IconButton,
   Screen,
   Section,
+  space,
   Text,
   WeekStrip,
   LoadError,
@@ -64,23 +65,34 @@ export function PlannerScreen() {
         }}
       />
       {error && <LoadError onRetry={refreshData} />}
-      {(wholeWeek ? week : [selected]).map((d) => (
-        <Section key={d} title={d === today ? 'Today' : formatLocalDate(d, 'EEEE d MMM')}>
-          {data && on(d).length === 0 && (
-            <Text variant="bodySmall" color="textMuted">
-              Nothing planned
-            </Text>
-          )}
-          <View>
-            {on(d).map((o, i) => (
-              <View key={o.item.id}>
-                {i > 0 && <Divider />}
-                <PlannerRow occurrence={o} onPress={() => setOpen(o)} />
-              </View>
-            ))}
-          </View>
-        </Section>
-      ))}
+      {(wholeWeek ? week : [selected]).map((d) => {
+        const items = on(d);
+        const title = d === today ? 'Today' : formatLocalDate(d, 'EEEE d MMM');
+        // An empty day takes one line, so the rest of the week stays in view.
+        if (data && items.length === 0)
+          return (
+            <View key={d} style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.s3 }}>
+              <Text accessibilityRole="header" style={{ flexGrow: 1 }}>
+                {title}
+              </Text>
+              <Text variant="bodySmall" color="textMuted">
+                Nothing planned
+              </Text>
+            </View>
+          );
+        return (
+          <Section key={d} title={title}>
+            <View>
+              {items.map((o, i) => (
+                <View key={o.item.id}>
+                  {i > 0 && <Divider />}
+                  <PlannerRow occurrence={o} onPress={() => setOpen(o)} />
+                </View>
+              ))}
+            </View>
+          </Section>
+        );
+      })}
       <Button
         kind="ghost"
         title={wholeWeek ? 'Show one day' : 'Show the whole week'}
