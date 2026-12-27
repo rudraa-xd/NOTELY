@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import type { NoteQuery } from '@/core/contracts';
 import { refreshData, useQuery, useServices } from '@/core/services';
 import {
+  Button,
   Chip,
   ChipRow,
   Divider,
@@ -133,8 +134,11 @@ export function NotesScreen() {
               <EmptyState
                 icon="file-text"
                 title={narrowed ? 'No matching notes' : 'No notes yet'}
-                body={
-                  narrowed ? 'Try other words or clear the filters.' : 'Tap the plus button to write one.'
+                body={narrowed ? 'Try other words or clear the filters.' : undefined}
+                action={
+                  narrowed ? undefined : (
+                    <Button title="Write a note" onPress={() => router.push('/note/new')} />
+                  )
                 }
               />
             )}
