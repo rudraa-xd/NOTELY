@@ -80,7 +80,7 @@ export const dark: Colors = {
   rim: 'rgba(255,255,255,0.28)',
   glow: 'rgba(232,80,2,0.20)',
   glowDeep: 'rgba(193,8,1,0.22)',
-  bar: 'rgba(24,22,21,0.86)',
+  bar: 'rgba(24,22,21,0.94)',
   accentGlass: 'rgba(232,80,2,0.24)',
 };
 export const light: Colors = {
