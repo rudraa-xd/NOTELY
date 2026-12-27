@@ -33,7 +33,6 @@ The identity is dark-first: the dark theme is the reference and the light theme 
 | Token | Light | Dark | Use |
 |---|---|---|---|
 | `bg` | #F9F9F9 | #000000 | screen background |
-| `surface` | #EFEFEF | #333333 | cards |
 | `surfaceAlt` | #E6E6E6 | #222222 | inputs, chips, tracks |
 | `elevated` | #F9F9F9 | #111111 | dialogs and sheets |
 | `glass` / `glassBorder` | white 72% / black 9% | white 8% / white 14% | glass surfaces and their edge |
@@ -53,7 +52,7 @@ The identity is dark-first: the dark theme is the reference and the light theme 
 | `inverse` / `onInverse` | #333333 / #F9F9F9 | #F9F9F9 / #000000 | snackbar |
 | `priorityLow/Med/High` | #646464 / #755500 / #C10801 | #A7A7A7 / #F2C94C / #FF7A7A | task priority (always with text or icon, never color alone) |
 
-`surface`, `surfaceAlt`, `primaryText` and the semantic colors are tints or shades chosen for contrast. Targets: text ≥ 4.5:1 on every surface, indicators ≥ 3:1. Checked by `src/design-system/__tests__/contrast.test.ts`, including text on glass over the glow and the sheen.
+`surfaceAlt`, `primaryText` and the semantic colors are tints or shades chosen for contrast. Targets: text ≥ 4.5:1 on every surface, indicators ≥ 3:1. Checked by `src/design-system/__tests__/contrast.test.ts`, including text on glass over the glow and the sheen.
 
 ## 3. Spacing, shape, elevation
 4-pt scale: `s0=0, s1=4, s2=8, s3=12, s4=16, s5=24, s6=32, s7=48`. Radii: `sm=6, md=12, lg=20, xl=28, pill=999`. Minimum touch target 48 × 48 dp. Elevation: borders instead of shadows by default; only the FAB casts a soft orange shadow.

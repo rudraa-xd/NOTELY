@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Animated, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Text, useKeyboardShown, type IconName } from './layout';
-import { useSlide } from './motion';
+import { SlideThumb } from './motion';
 import { useTheme } from './theme';
 import { glass, radius, space } from './tokens';
 
@@ -20,7 +20,6 @@ export function GlassTabBar({ items, index }: { items: TabItem[]; index: number 
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardShown();
   const [width, setWidth] = useState(0);
-  const position = useSlide(index);
   const item = width / items.length;
   if (keyboard) return null;
   return (
@@ -39,22 +38,7 @@ export function GlassTabBar({ items, index }: { items: TabItem[]; index: number 
           onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
           style={{ flexDirection: 'row' }}
         >
-          {width > 0 && (
-            <Animated.View
-              style={{
-                position: 'absolute',
-                top: 0,
-                bottom: 0,
-                left: 0,
-                width: item,
-                borderRadius: radius.xl - space.s1,
-                borderWidth: 1,
-                borderColor: colors.glassBorder,
-                backgroundColor: colors.accentGlass,
-                transform: [{ translateX: Animated.multiply(position, item) }],
-              }}
-            />
-          )}
+          {width > 0 && <SlideThumb index={index} width={item} corner={radius.xl - space.s1} />}
           {items.map((t, i) => {
             const selected = i === index;
             const color = selected ? 'primaryText' : 'textMuted';

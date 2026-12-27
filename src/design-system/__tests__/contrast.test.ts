@@ -36,13 +36,13 @@ test.each([
   ['dark', dark],
 ] as const)('%s theme: every text color reaches 4.5:1 on every surface', (_name, c) => {
   for (const ink of TEXT)
-    for (const ground of ['bg', 'surface', 'surfaceAlt', 'elevated'] as const)
+    for (const ground of ['bg', 'surfaceAlt', 'elevated'] as const)
       expect({ ink, ground, ok: ratio(c[ink], c[ground]) >= 4.5 }).toEqual({ ink, ground, ok: true });
   expect(ratio(c.onPrimary, c.primary)).toBeGreaterThanOrEqual(4.5);
   expect(ratio(c.onDanger, c.dangerFill)).toBeGreaterThanOrEqual(4.5);
   expect(ratio(c.onInverse, c.inverse)).toBeGreaterThanOrEqual(4.5);
   // Checkboxes, progress and chart bars are not text: 3:1 is enough.
-  for (const ground of ['bg', 'surface', 'surfaceAlt', 'elevated'] as const)
+  for (const ground of ['bg', 'surfaceAlt', 'elevated'] as const)
     expect(ratio(c.primary, c[ground])).toBeGreaterThanOrEqual(3);
 });
 
@@ -68,6 +68,6 @@ test.each([
 test('both themes are built on the approved brand values', () => {
   expect(Object.values(brand)).toEqual(['#E85002', '#000000', '#A7A7A7', '#F9F9F9', '#646464', '#333333']);
   for (const c of [light, dark]) expect([c.primary, c.onPrimary]).toEqual([brand.orange, brand.black]);
-  expect([dark.bg, dark.surface, dark.text]).toEqual([brand.black, brand.darkGray, brand.white]);
+  expect([dark.bg, dark.text, light.inverse]).toEqual([brand.black, brand.white, brand.darkGray]);
   expect([light.bg, light.text, light.textMuted]).toEqual([brand.white, brand.black, brand.gray]);
 });

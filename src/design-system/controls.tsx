@@ -1,7 +1,6 @@
 import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
-  Animated,
   Pressable,
   Switch as RNSwitch,
   TextInput,
@@ -9,7 +8,7 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { Icon, IconButton, Text, type IconName } from './layout';
-import { PressableScale, useSlide } from './motion';
+import { PressableScale, SlideThumb } from './motion';
 import { useTheme } from './theme';
 import { glass, radius, sheen, space, TOUCH, type } from './tokens';
 
@@ -324,13 +323,6 @@ export function SegmentedControl<T extends string | number>(p: {
 }) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
-  const position = useSlide(
-    Math.max(
-      0,
-      p.options.findIndex((o) => o.value === p.value),
-    ),
-  );
-  const item = width / p.options.length;
   return (
     <View style={{ gap: space.s1 }}>
       {!p.hideLabel && (
@@ -346,19 +338,12 @@ export function SegmentedControl<T extends string | number>(p: {
           style={{ flexDirection: 'row' }}
         >
           {width > 0 && (
-            <Animated.View
-              style={{
-                position: 'absolute',
-                top: 0,
-                bottom: 0,
-                left: 0,
-                width: item,
-                borderRadius: radius.md - 2,
-                borderWidth: 1,
-                borderColor: colors.glassBorder,
-                backgroundColor: colors.accentGlass,
-                transform: [{ translateX: Animated.multiply(position, item) }],
-              }}
+            <SlideThumb
+              index={Math.max(
+                0,
+                p.options.findIndex((o) => o.value === p.value),
+              )}
+              width={width / p.options.length}
             />
           )}
           {p.options.map((o) => {

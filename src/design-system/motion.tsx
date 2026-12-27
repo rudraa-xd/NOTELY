@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Animated, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Animated,
+  I18nManager,
+  Pressable,
+  type PressableProps,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { useTheme } from './theme';
+import { radius } from './tokens';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -33,8 +41,8 @@ export function PressableScale({
   );
 }
 
-/** The position, in items, of a selection indicator. Springs to a new index, or jumps with reduced motion. */
-export function useSlide(index: number) {
+/** The position, in items, of the selection. Springs to a new index, or jumps with reduced motion. */
+function useSlide(index: number) {
   const { reduceMotion } = useTheme();
   const [position] = useState(() => new Animated.Value(index));
   useEffect(() => {
@@ -50,4 +58,28 @@ export function useSlide(index: number) {
     return () => spring.stop();
   }, [index, reduceMotion, position]);
   return position;
+}
+
+/** The capsule behind the selected one of a row of equal items. It slides to a new selection. */
+export function SlideThumb(p: { index: number; width: number; corner?: number }) {
+  const { colors } = useTheme();
+  const position = useSlide(p.index);
+  // A right-to-left layout starts the row, and this capsule, at the right.
+  const step = I18nManager.isRTL ? -p.width : p.width;
+  return (
+    <Animated.View
+      style={{
+        position: 'absolute',
+        top: 0,
+        bottom: 0,
+        left: 0,
+        width: p.width,
+        borderRadius: p.corner ?? radius.md - 2,
+        borderWidth: 1,
+        borderColor: colors.glassBorder,
+        backgroundColor: colors.accentGlass,
+        transform: [{ translateX: Animated.multiply(position, step) }],
+      }}
+    />
+  );
 }

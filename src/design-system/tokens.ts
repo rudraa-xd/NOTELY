@@ -15,7 +15,6 @@ export const BRAND_GRADIENT = 'linear-gradient(90deg, #000000 0%, #C10801 35%, #
 
 export interface Colors {
   bg: string;
-  surface: string;
   surfaceAlt: string;
   /** Dialogs and bottom sheets. */
   elevated: string;
@@ -53,7 +52,6 @@ export interface Colors {
 }
 export const dark: Colors = {
   bg: brand.black,
-  surface: brand.darkGray,
   surfaceAlt: '#222222',
   elevated: '#111111',
   text: brand.white,
@@ -81,7 +79,6 @@ export const dark: Colors = {
 };
 export const light: Colors = {
   bg: brand.white,
-  surface: '#EFEFEF',
   surfaceAlt: '#E6E6E6',
   elevated: brand.white,
   text: brand.black,

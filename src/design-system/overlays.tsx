@@ -126,16 +126,6 @@ export function BottomSheet(p: { title: string; onClose: () => void; children: R
         >
           <View
             style={{
-              alignSelf: 'center',
-              width: 36,
-              height: 4,
-              marginTop: space.s2,
-              borderRadius: radius.pill,
-              backgroundColor: colors.border,
-            }}
-          />
-          <View
-            style={{
               flexDirection: 'row',
               alignItems: 'center',
               paddingLeft: space.s4,
