@@ -3,7 +3,7 @@ import { FlatList, View } from 'react-native';
 import { create } from 'zustand';
 import type { Task } from '@/core/contracts';
 import { refreshData, useQuery, useServices, useToday } from '@/core/services';
-import { Chip, Divider, EmptyState, Fab, Screen, space, LoadError } from '@/design-system';
+import { Button, Chip, Divider, EmptyState, Fab, Screen, space, LoadError } from '@/design-system';
 import { SearchAction } from '@/features/search/ui/search-action';
 import { TaskRow } from './task-row';
 
@@ -66,7 +66,14 @@ export function TasksScreen() {
               <EmptyState
                 icon="check-square"
                 title={current?.empty ?? ''}
-                body="Tap the plus button to add a task."
+                action={
+                  filter === 'done' || filter === 'overdue' ? undefined : (
+                    <Button
+                      title="Add a task"
+                      onPress={() => router.push(filter === 'today' ? `/task/new?due=${today}` : '/task/new')}
+                    />
+                  )
+                }
               />
             )}
           </>

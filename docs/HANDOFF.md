@@ -7,7 +7,7 @@ rudraa-xd merged [pull request 1](https://github.com/rudraa-xd/NOTELY/pull/1) in
 
 - **ADR-020 to ADR-025 stay Proposed.** The merge and the AI-assisted recommendation on the pull request are not a recorded decision.
 - **Phone use:** a comment on the pull request (2026-12-27, AI-assisted, on rudraa-xd's account) reports that rudraa-xd confirmed the app was run on an iQOO Neo 10R and on Vasu's phone. Which [checklist](DEVICE_CHECKLIST.md) steps passed is not recorded.
-- **Next:** the UI polish in [UI_POLISH.md](UI_POLISH.md), in small pull requests. No new features.
+- **UI polish:** the items in [UI_POLISH.md](UI_POLISH.md) are built; the last ones are in review. No further features are planned.
 
 ## Answers to the review of 2026-12-24
 | Request | Result |

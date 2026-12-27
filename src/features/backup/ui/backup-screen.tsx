@@ -21,7 +21,7 @@ import { COPY, describeExport, describeOverdue, describeVerified } from './copy'
 const MODES: { mode: ReminderConfig['mode']; label: string }[] = [
   { mode: 'off', label: 'Off' },
   { mode: 'weekly', label: 'Weekly' },
-  { mode: 'biweekly', label: 'Every 2 weeks' },
+  { mode: 'biweekly', label: '2 weeks' },
   { mode: 'monthly', label: 'Monthly' },
   { mode: 'custom', label: 'Custom' },
 ];
@@ -67,9 +67,6 @@ export function BackupScreen() {
       {backupAvailable && <Reminders />}
       <Text variant="bodySmall" color="textMuted">
         {COPY.androidBackup}
-      </Text>
-      <Text variant="bodySmall" color="textMuted">
-        {COPY.offline}
       </Text>
     </Screen>
   );

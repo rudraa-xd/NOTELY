@@ -295,7 +295,12 @@ export const Divider = () => {
   return <View style={{ height: 1, backgroundColor: colors.border }} />;
 };
 
-export function EmptyState(p: { icon: IconName; title: string; body?: string; action?: ReactNode }) {
+export function EmptyState(p: {
+  icon: IconName;
+  title: string;
+  body?: string | undefined;
+  action?: ReactNode;
+}) {
   return (
     <View
       style={{ alignItems: 'center', gap: space.s2, paddingVertical: space.s6, paddingHorizontal: space.s5 }}
