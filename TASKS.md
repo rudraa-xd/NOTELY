@@ -6,8 +6,12 @@
 
 ## Release blockers
 None of these is done. Details: [docs/HANDOFF.md](docs/HANDOFF.md#release-blockers-all-open).
-- [!] Approval by Dev A of pull request 1 and of ADR-020 to ADR-025 (review of 2026-12-24 requested changes; answers pushed)
-- [!] Tests on a physical Android phone
+
+Personal-use MVP:
+- [!] Review of pull request 1 by Dev A, with a decision on ADR-020
+- [!] Phone test ([docs/DEVICE_CHECKLIST.md](docs/DEVICE_CHECKLIST.md))
+
+Public release:
 - [!] Tests on Android 11, 12 and 13, with the backup-manager test (B-19)
 - [!] S-6 on both Windows laptops
 - [!] Production signing key and a release build signed with it

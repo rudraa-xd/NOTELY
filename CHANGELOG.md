@@ -21,6 +21,8 @@ Format: [Keep a Changelog](https://keepachangelog.com). Newest first. Every merg
 - ADR-020 is Proposed again, because rudraa-xd's recorded review requested changes. ADR-021 states the limits of the one-off exception.
 ### Fixed (clean-clone check)
 - Release builds that include 32-bit ARM never finished, because the NDK 27.1 compiler runs out of control on one libsodium file with full debug information. libsodium is now built with `-g1`.
+### Added
+- Phone test checklist, UI polish plan and third-party notices for the shipped encryption code.
 ### Build record
 - 2026-12-25, macOS (arm64), Node 24.14.1, JDK 17, commit `c20b0e2`: clean clone, `npm ci`, `expo-doctor` 20/20, clean prebuild, `npm run verify` 182/182, `test:tz` 155/155 in three zones, release APK for four ABIs (debug key), manifest and native configuration audits passed.
 - 2026-12-25, macOS (arm64), working copy: `npm run verify` 182/182, `test:tz` 155/155 in three zones, `expo-doctor` 20/20, arm64 release APK (debug key) built and manifest audit passed.

@@ -1,6 +1,6 @@
 # HANDOFF.md — Where the build stands
 
-> Updated: 2026-12-25 · Branch `claude/full-product-build` · Task status: [../TASKS.md](../TASKS.md) · Test evidence: [TESTING.md §8](TESTING.md#8-results)
+> Updated: 2026-12-27 · Branch `claude/full-product-build` · Task status: [../TASKS.md](../TASKS.md) · Test evidence: [TESTING.md §8](TESTING.md#8-results)
 
 ## State
 The app described in the PRD is built and runs on an Android emulator. Nothing is merged, and it is **not ready for release**. rudraa-xd reviewed pull request 1 on 2026-12-24 and requested changes. The answers are on the same branch and need a second review. The app lock and locked notes are designs only (ADR-018, ADR-023).
@@ -18,6 +18,8 @@ The app described in the PRD is built and runs on an Android emulator. Nothing i
 **Checks on the final code (macOS, 2026-12-25):** `npm run verify` 182 of 182 tests in 28 suites; `npm run test:tz` 155 of 155 in each of three zones; `expo-doctor` 20/20; local release build (arm64, debug key), manifest audit and native configuration check pass. On the emulator: upgrade from schema 1, habit archive and return, damaged live database with a good rollback copy, both copies damaged, app killed between the two file moves of a restore, and backup files of schema 1 and 2 restored.
 
 ## Clean-clone check (macOS, 2026-12-25)
+The commit tested is `c20b0e2`. The commits after it change documentation only, and were not rebuilt.
+
 Each run used a fresh `git clone` from GitHub.
 
 | Step | `0257fd0` | `c20b0e2` (new clone) |
@@ -39,12 +41,25 @@ Each run used a fresh `git clone` from GitHub.
 - **Not covered:** the `armeabi-v7a`, `x86` and `x86_64` libraries were built but never run.
 
 ## Release blockers (all open)
-1. **Approval by rudraa-xd (Dev A)** of the pull request and of ADR-020 to ADR-025.
-2. **A physical Android phone.** Nothing has been run on one. A 32-bit ARM phone would also be the first run of that part of the APK. This includes a reminder arriving from the finished app and real low storage.
-3. **Older Android: 11, 12 and 13**, with the backup-manager test (B-19). Only one emulator image, Android 17, was available.
-4. **S-6 on both Windows laptops.** The build has only been run on one Mac. CMake and the libsodium module are the parts to watch.
-5. **Production signing.** No release key exists. The current APK is signed with the debug key and must not be published. Keep the key outside the repository.
-6. **Release decisions:** app name, project license, version 1.0.0.
+**For the personal-use MVP** (Vasu's decision, 2026-12-27):
+1. **Review of pull request 1 by rudraa-xd (Dev A)**, including a decision on ADR-020. Only rudraa-xd can give it.
+2. **The phone test** in [DEVICE_CHECKLIST.md](DEVICE_CHECKLIST.md) on an iQOO Neo 10R (Android 16). Nothing has been run on a physical phone.
+
+**For a public release** (not blocking personal use, none done):
+- Android 11, 12 and 13, with the backup-manager test (B-19). **Untested**: only an Android 17 emulator has been used.
+- S-6 on both Windows laptops. **Untested**: only one Mac has built the app.
+- 32-bit ARM, x86 and x86_64 builds have never been run.
+- Production signing key, kept outside the repository. The current APK is debug-signed.
+- App name, project license, complete dependency license list, version 1.0.0.
+
+## Public repository check (2026-12-27)
+- The repository is **already public**.
+- No keys, tokens, passwords or signing files found by a pattern search of all 17 commits on all branches, or by file name. No dedicated secret scanner was run.
+- Test backup files hold invented data; their passphrase is a documented test value.
+- Commit author lines carry a developer's personal email address. History is not rewritten; future commits can use a GitHub noreply address.
+- `.gitignore` covers build output, APKs, keystores, keys and `.env` files.
+- libsodium: the committed archive matches the pinned SHA-256 and its minisign signature verifies with the author's public key.
+- **No project license**, so others may read the code but have no permission to reuse it. Encryption notices are in [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
 
 ## Known gaps
 - Branch coverage is below the 90% target in `backup/engine` (85%) and `core/time` (88%). Line coverage is 92% and 100%.
