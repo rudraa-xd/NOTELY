@@ -289,7 +289,7 @@ function NoteOptions({
         onSubmitEditing={() => newTag.trim() && void addTag()}
       />
       <Button kind="secondary" title="Add tag" disabled={!newTag.trim()} onPress={() => void addTag()} />
-      <Button kind="ghost" icon="trash-2" title="Delete note" onPress={() => setConfirm(true)} />
+      <Button kind="dangerQuiet" icon="trash-2" title="Delete note" onPress={() => setConfirm(true)} />
     </BottomSheet>
   );
 }

@@ -90,7 +90,7 @@ export function OccurrenceSheet({
           )}
         </>
       )}
-      <Button kind="ghost" icon="trash-2" title="Delete" onPress={() => setConfirm('delete')} />
+      <Button kind="dangerQuiet" icon="trash-2" title="Delete" onPress={() => setConfirm('delete')} />
     </BottomSheet>
   );
 }

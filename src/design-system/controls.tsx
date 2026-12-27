@@ -11,7 +11,8 @@ import { Icon, IconButton, Text, type IconName } from './layout';
 import { useTheme } from './theme';
 import { radius, space, TOUCH, type } from './tokens';
 
-type Kind = 'primary' | 'secondary' | 'danger' | 'ghost';
+/** `dangerQuiet` is a destructive action that asks for confirmation before it does anything. */
+type Kind = 'primary' | 'secondary' | 'danger' | 'ghost' | 'dangerQuiet';
 export function Button(p: {
   title: string;
   onPress: () => void;
@@ -31,7 +32,9 @@ export function Button(p: {
         ? 'onDanger'
         : kind === 'ghost'
           ? 'primaryText'
-          : 'text';
+          : kind === 'dangerQuiet'
+            ? 'danger'
+            : 'text';
   return (
     <Pressable
       accessibilityRole="button"
@@ -45,7 +48,7 @@ export function Button(p: {
         alignItems: 'center',
         justifyContent: 'center',
         gap: space.s2,
-        paddingHorizontal: kind === 'ghost' ? space.s2 : space.s4,
+        paddingHorizontal: kind === 'ghost' || kind === 'dangerQuiet' ? space.s2 : space.s4,
         paddingVertical: space.s2,
         borderRadius: radius.md,
         overflow: 'hidden',
