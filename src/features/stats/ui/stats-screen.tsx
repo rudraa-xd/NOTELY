@@ -5,6 +5,7 @@ import type { Consistency } from '@/core/contracts';
 import { refreshData, usePreference, useQuery, useServices, useToday } from '@/core/services';
 import { addDays, addMonthsToDate, formatLocalDate, monthEnd, monthStart } from '@/core/time';
 import {
+  Button,
   Card,
   Divider,
   EmptyState,
@@ -25,6 +26,8 @@ const RANGES = [
   { value: 30, label: '30 days' },
 ] as const;
 const WEEKS = 8;
+/** Percent of the chart a full bar takes, leaving room for its number. */
+const BAR_MAX = 80;
 const MONTHS = 6;
 const percent = (c: Consistency) =>
   c.ratio === null ? 'Nothing scheduled' : `${Math.round(c.ratio * 100)}%`;
@@ -89,6 +92,11 @@ export function StatsScreen() {
       <Section title="Completed each day">
         <SegmentedControl label="Range" hideLabel value={days} options={RANGES} onChange={setDays} />
         <Card>
+          <Text variant="bodySmall" color="textMuted">
+            {days === 7
+              ? 'Tasks, habits and planner items completed'
+              : `Items completed per day. Most in one day: ${Math.max(0, ...(daily?.map(total) ?? []))}`}
+          </Text>
           <View
             style={{
               flexDirection: 'row',
@@ -104,9 +112,14 @@ export function StatsScreen() {
                 accessibilityLabel={`${formatLocalDate(d.date, 'd MMMM')}: ${total(d)} completed`}
                 style={{ flex: 1, height: '100%', justifyContent: 'flex-end' }}
               >
+                {days === 7 && (
+                  <Text variant="caption" style={{ textAlign: 'center' }} maxFontSizeMultiplier={1.3}>
+                    {total(d)}
+                  </Text>
+                )}
                 <View
                   style={{
-                    height: `${Math.max(total(d) === 0 ? 2 : 6, (total(d) / max) * 100)}%`,
+                    height: `${Math.max(total(d) === 0 ? 2 : 6, (total(d) / max) * BAR_MAX)}%`,
                     borderTopLeftRadius: days === 7 ? radius.sm : 2,
                     borderTopRightRadius: days === 7 ? radius.sm : 2,
                     backgroundColor: total(d) === 0 ? colors.border : colors.primary,
@@ -115,14 +128,30 @@ export function StatsScreen() {
               </View>
             ))}
           </View>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <Text variant="caption" color="textMuted">
-              {formatLocalDate(addDays(today, 1 - days), 'd MMM')}
-            </Text>
-            <Text variant="caption" color="textMuted">
-              Today
-            </Text>
-          </View>
+          {days === 7 ? (
+            <View style={{ flexDirection: 'row', gap: space.s2 }}>
+              {daily?.map((d) => (
+                <Text
+                  key={d.date}
+                  variant="caption"
+                  color="textMuted"
+                  maxFontSizeMultiplier={1.3}
+                  style={{ flex: 1, textAlign: 'center' }}
+                >
+                  {formatLocalDate(d.date, 'EEE')}
+                </Text>
+              ))}
+            </View>
+          ) : (
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <Text variant="caption" color="textMuted">
+                {formatLocalDate(addDays(today, 1 - days), 'd MMM')}
+              </Text>
+              <Text variant="caption" color="textMuted">
+                Today
+              </Text>
+            </View>
+          )}
           {sum && (
             <Text variant="bodySmall">{`Tasks: ${sum.tasks} · Habits: ${sum.habits} · Planner: ${sum.planner}`}</Text>
           )}
@@ -149,7 +178,12 @@ export function StatsScreen() {
       </Section>
       <Section title="Streaks">
         {streaks?.length === 0 && (
-          <EmptyState icon="bar-chart-2" title="No habits yet" body="Streaks appear once you check in." />
+          <EmptyState
+            icon="bar-chart-2"
+            title="No habits yet"
+            body="Streaks appear once you check in."
+            action={<Button title="Add a habit" onPress={() => router.push('/habit/new')} />}
+          />
         )}
         <View>
           {streaks?.map((s, i) => (
