@@ -4,6 +4,7 @@ Format: [Keep a Changelog](https://keepachangelog.com). Newest first. Every merg
 
 ## [Unreleased]
 ### Changed
+- New logo: an N whose last stroke rises like a tick, on the launcher icon and splash screen.
 - New brand identity: black, gray and orange in both themes, with an orange launcher icon and splash screen.
 - Quiet delete buttons use the destructive color.
 

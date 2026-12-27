@@ -18,6 +18,8 @@ Approved brand values (`brand` in `tokens.ts`):
 | Gray | #646464 |
 | Dark gray | #333333 |
 
+Logo ("Tick N"): an N whose last stroke rises like a tick, brand orange, round caps. It sits on black in the launcher icon and alone on the screen background in the splash. Source geometry, 108 × 108: `M26 80V34L56 76L84 26`, stroke 13.
+
 Brand gradient: #000000 → #C10801 → #F16001 → #D9C3AB. It appears once, as the short rule under the date on Today (`BrandAccent`). Never on cards or buttons, never behind text.
 
 The identity is dark-first: the dark theme is the reference and the light theme is designed alongside it. The theme still follows the system setting unless the user picks one.
