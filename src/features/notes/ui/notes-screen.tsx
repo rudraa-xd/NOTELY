@@ -73,6 +73,8 @@ export function NotesScreen() {
       floating={<Fab label="New note" onPress={() => router.push('/note/new')} />}
     >
       <FlatList
+        // The default keeps 21 screens of rows mounted, which costs memory on long lists.
+        windowSize={11}
         data={data ?? []}
         keyExtractor={(n) => n.id}
         renderItem={({ item }) => <NoteRow note={item} />}
