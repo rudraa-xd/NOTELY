@@ -17,9 +17,11 @@ On Windows use `.\gradlew.bat` with the same flags on one line. Output: `android
 ## 2. Size
 | | Before | After |
 |---|---|---|
-| Universal APK | 103.2 MB | see the pull request |
+| Universal APK | 103.2 MB | 102.9 MB |
 | ARM64 APK | 34.0 MB | 31.9 MB |
 | JavaScript (Hermes) bundle | 3.61 MB | 3.25 MB |
+| App bundle (AAB) | 76.1 MB | 76.0 MB |
+| ARM64 phone download from the AAB (`bundletool get-size`) | 14.3 MB | 14.2 MB |
 
 In the 31.9 MB ARM64 APK the largest parts are React Native, SQLCipher's `libcrypto`, the JavaScript bundle and Hermes. Native libraries are stored uncompressed (`useLegacyPackaging=false`), so they load without being unpacked on the phone; compressing them would shrink the file and grow the installed app.
 
