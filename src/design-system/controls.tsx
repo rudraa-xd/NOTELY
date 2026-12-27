@@ -24,7 +24,14 @@ export function Button(p: {
   const kind = p.kind ?? 'primary';
   const blocked = !!p.disabled || !!p.busy;
   const filled = kind === 'primary' || kind === 'danger';
-  const ink = filled ? 'onPrimary' : kind === 'ghost' ? 'primary' : 'text';
+  const ink =
+    kind === 'primary'
+      ? 'onPrimary'
+      : kind === 'danger'
+        ? 'onDanger'
+        : kind === 'ghost'
+          ? 'primaryText'
+          : 'text';
   return (
     <Pressable
       accessibilityRole="button"
@@ -200,11 +207,11 @@ export function Checkbox(p: {
           borderWidth: 2,
           alignItems: 'center',
           justifyContent: 'center',
-          borderColor: p.checked ? colors.success : colors.textMuted,
-          backgroundColor: p.checked ? colors.success : 'transparent',
+          borderColor: p.checked ? colors.primary : colors.textMuted,
+          backgroundColor: p.checked ? colors.primary : 'transparent',
         }}
       >
-        {p.checked && <Icon name="check" size={16} color="bg" />}
+        {p.checked && <Icon name="check" size={16} color="onPrimary" />}
       </View>
     </Pressable>
   );
@@ -239,7 +246,7 @@ export function SwitchRow(p: {
         <RNSwitch
           value={p.value}
           trackColor={{ true: colors.primary, false: colors.border }}
-          thumbColor={p.value ? colors.bg : colors.textMuted}
+          thumbColor={p.value ? colors.onPrimary : colors.bg}
         />
       </View>
     </Pressable>
@@ -329,12 +336,12 @@ export function SegmentedControl<T extends string | number>(p: {
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderRadius: radius.md - 2,
-                backgroundColor: selected ? colors.bg : 'transparent',
+                backgroundColor: selected ? colors.primary : 'transparent',
               }}
             >
               <Text
                 variant="bodySmall"
-                color={selected ? 'text' : 'textMuted'}
+                color={selected ? 'onPrimary' : 'textMuted'}
                 style={selected && { fontWeight: '600' }}
               >
                 {o.label}

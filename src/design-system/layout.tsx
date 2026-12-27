@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from './theme';
-import { radius, space, TOUCH, type, type Colors, type TypeToken } from './tokens';
+import { BRAND_GRADIENT, radius, space, TOUCH, type, type Colors, type TypeToken } from './tokens';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
 
@@ -290,6 +290,14 @@ export function ListItem(p: {
   );
 }
 
+/** The one place the brand gradient appears in the app. Decorative. */
+export const BrandAccent = () => (
+  <View
+    importantForAccessibility="no"
+    style={{ width: 56, height: 3, borderRadius: radius.pill, experimental_backgroundImage: BRAND_GRADIENT }}
+  />
+);
+
 export const Divider = () => {
   const { colors } = useTheme();
   return <View style={{ height: 1, backgroundColor: colors.border }} />;
@@ -366,7 +374,7 @@ export function ProgressBar({ value, label }: { value: number | null; label: str
           width: `${percent}%`,
           height: 8,
           borderRadius: radius.pill,
-          backgroundColor: colors.success,
+          backgroundColor: colors.primary,
         }}
       />
     </View>

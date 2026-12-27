@@ -23,7 +23,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
         onPress={() => void retry()}
         style={{ minHeight: TOUCH, justifyContent: 'center' }}
       >
-        <Text style={[type.body, { color: c.primary, fontWeight: '600' }]}>Try again</Text>
+        <Text style={[type.body, { color: c.primaryText, fontWeight: '600' }]}>Try again</Text>
       </Pressable>
     </View>
   );

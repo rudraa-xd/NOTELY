@@ -28,7 +28,7 @@ export function WeekDots({ id, date }: { id: string; date: string }) {
                 borderRadius: radius.pill,
                 borderWidth: d.scheduled && !d.checked ? 1 : 0,
                 borderColor: colors.textMuted,
-                backgroundColor: d.checked ? colors.success : d.scheduled ? 'transparent' : colors.border,
+                backgroundColor: d.checked ? colors.primary : d.scheduled ? 'transparent' : colors.border,
               }}
             />
           </View>

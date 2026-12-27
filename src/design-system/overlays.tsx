@@ -6,7 +6,7 @@ import { IconButton, Text } from './layout';
 import { useTheme } from './theme';
 import { radius, space } from './tokens';
 
-const SCRIM = 'rgba(0,0,0,0.5)';
+const SCRIM = 'rgba(0,0,0,0.6)';
 
 export function Dialog(p: { title: string; onClose: () => void; children: ReactNode; actions: ReactNode }) {
   const { colors, reduceMotion } = useTheme();
@@ -25,7 +25,7 @@ export function Dialog(p: { title: string; onClose: () => void; children: ReactN
         <View
           accessibilityViewIsModal
           style={{
-            backgroundColor: colors.bg,
+            backgroundColor: colors.elevated,
             borderRadius: radius.lg,
             padding: space.s5,
             gap: space.s4,
@@ -111,7 +111,7 @@ export function BottomSheet(p: { title: string; onClose: () => void; children: R
         <View
           accessibilityViewIsModal
           style={{
-            backgroundColor: colors.bg,
+            backgroundColor: colors.elevated,
             borderTopLeftRadius: radius.lg,
             borderTopRightRadius: radius.lg,
             maxHeight: '80%',
@@ -167,13 +167,13 @@ export function Snackbar({ text, onDismiss }: { text: string; onDismiss: () => v
         alignItems: 'center',
         paddingLeft: space.s4,
         borderRadius: radius.md,
-        backgroundColor: colors.text,
+        backgroundColor: colors.inverse,
       }}
     >
-      <Text variant="bodySmall" color="bg" style={{ flex: 1, paddingVertical: space.s3 }}>
+      <Text variant="bodySmall" color="onInverse" style={{ flex: 1, paddingVertical: space.s3 }}>
         {text}
       </Text>
-      <IconButton icon="x" label="Dismiss message" color="bg" onPress={onDismiss} />
+      <IconButton icon="x" label="Dismiss message" color="onInverse" onPress={onDismiss} />
     </View>
   );
 }
