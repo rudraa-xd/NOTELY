@@ -67,7 +67,9 @@ export function SettingsScreen({ onErase }: { onErase: () => Promise<void> }) {
             trailing={<Icon name="chevron-right" color="textMuted" />}
           />
         </Card>
-        <Button kind="ghost" icon="trash-2" title="Erase all data" onPress={() => setErase(true)} />
+      </Section>
+      <Section title="Danger zone">
+        <Button kind="danger" icon="trash-2" title="Erase all data" onPress={() => setErase(true)} />
       </Section>
       <Section title="About">
         <Text variant="bodySmall" color="textMuted">
