@@ -29,14 +29,21 @@ export default function TabsLayout() {
   useEffect(() => {
     barTop.current = height ? height - barSpace : Infinity;
   }, [height, barSpace]);
+  const swiped = useRef(false);
   const [swipe] = useState(() =>
     PanResponder.create({
       onMoveShouldSetPanResponderCapture: (e, g) =>
         e.nativeEvent.pageY < barTop.current && isSideways(g.dx, g.dy),
-      onPanResponderRelease: (_, g) => {
+      onPanResponderGrant: () => {
+        swiped.current = false;
+      },
+      // Acts while the finger is still moving: one tab per swipe.
+      onPanResponderMove: (_, g) => {
         const { index, open } = tabs.current;
         const to = swipeTarget(index, g.dx, TABS.length);
-        if (to !== index) open(to);
+        if (swiped.current || to === index) return;
+        swiped.current = true;
+        open(to);
       },
     }),
   );
@@ -45,6 +52,8 @@ export default function TabsLayout() {
       <Tabs
         screenOptions={{
           headerShown: false,
+          // All five are built at start, so the first visit to a tab does not stall.
+          lazy: false,
           sceneStyle: { backgroundColor: colors.bg },
           animation: reduceMotion ? 'none' : 'shift',
           transitionSpec: { animation: 'timing', config: { duration: 110 } },

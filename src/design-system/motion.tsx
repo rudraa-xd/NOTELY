@@ -46,11 +46,11 @@ export function PressableScale({
 }
 
 /** The position, in items, of the selection. Springs to a new index, or jumps with reduced motion. */
-function useSlide(index: number) {
+function useSlide(index: number, follow: boolean) {
   const { reduceMotion } = useTheme();
   const [position] = useState(() => new Animated.Value(index));
   useEffect(() => {
-    if (reduceMotion) return position.setValue(index);
+    if (reduceMotion || follow) return position.setValue(index);
     const spring = Animated.spring(position, {
       toValue: index,
       stiffness: 520,
@@ -62,14 +62,14 @@ function useSlide(index: number) {
     });
     spring.start();
     return () => spring.stop();
-  }, [index, reduceMotion, position]);
+  }, [index, follow, reduceMotion, position]);
   return position;
 }
 
 /** The capsule behind the selected one of a row of equal items. It slides to a new selection. */
-export function SlideThumb(p: { index: number; width: number; corner?: number }) {
+export function SlideThumb(p: { index: number; width: number; corner?: number; follow?: boolean }) {
   const { colors } = useTheme();
-  const position = useSlide(p.index);
+  const position = useSlide(p.index, !!p.follow);
   // A right-to-left layout starts the row, and this capsule, at the right.
   const step = I18nManager.isRTL ? -p.width : p.width;
   return (

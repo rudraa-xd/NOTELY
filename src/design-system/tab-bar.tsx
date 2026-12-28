@@ -15,11 +15,11 @@ export interface TabItem {
 }
 
 /** A sideways drag, not a scroll that wandered. */
-export const isSideways = (dx: number, dy: number) => Math.abs(dx) > 24 && Math.abs(dx) > 2 * Math.abs(dy);
+export const isSideways = (dx: number, dy: number) => Math.abs(dx) > 16 && Math.abs(dx) > 2 * Math.abs(dy);
 
 /** The tab a sideways swipe lands on: the neighbour on the side the finger pulls in, or the same one at an end. */
 export const swipeTarget = (index: number, dx: number, count: number) =>
-  Math.abs(dx) < 60 ? index : Math.min(count - 1, Math.max(0, index - Math.sign(dx)));
+  Math.abs(dx) < 40 ? index : Math.min(count - 1, Math.max(0, index - Math.sign(dx)));
 
 /** A floating glass bar with a capsule that slides to the selected tab. Hidden while typing. */
 export function GlassTabBar({ items, index }: { items: TabItem[]; index: number }) {
@@ -28,20 +28,19 @@ export function GlassTabBar({ items, index }: { items: TabItem[]; index: number 
   const keyboard = useKeyboardShown();
   const [width, setWidth] = useState(0);
   const item = width / items.length;
-  // Dragging along the bar carries the capsule; letting go opens the tab under it.
+  // Dragging along the bar: the capsule stays under the finger and each tab opens as it is reached.
   const [dragged, setDragged] = useState<number | null>(null);
   const row = useRef<ComponentRef<typeof View>>(null);
   const left = useRef(0);
-  const under = (pageX: number) =>
-    Math.min(items.length - 1, Math.max(0, Math.floor((pageX - left.current) / item)));
   const drag = PanResponder.create({
-    onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 8,
-    onPanResponderMove: (_, g) => setDragged(under(g.moveX)),
-    onPanResponderRelease: (_, g) => {
-      setDragged(null);
-      const to = under(g.moveX);
+    onMoveShouldSetPanResponderCapture: (_, g) => Math.abs(g.dx) > 4,
+    onPanResponderMove: (_, g) => {
+      const at = Math.min(items.length - 1, Math.max(0, (g.moveX - left.current) / item - 0.5));
+      setDragged(at);
+      const to = Math.round(at);
       if (to !== index) items[to]?.onPress();
     },
+    onPanResponderRelease: () => setDragged(null),
     onPanResponderTerminate: () => setDragged(null),
   });
   if (keyboard) return null;
@@ -70,7 +69,14 @@ export function GlassTabBar({ items, index }: { items: TabItem[]; index: number 
           }}
           style={{ flexDirection: 'row' }}
         >
-          {width > 0 && <SlideThumb index={dragged ?? index} width={item} corner={radius.xl - space.s1} />}
+          {width > 0 && (
+            <SlideThumb
+              index={dragged ?? index}
+              follow={dragged !== null}
+              width={item}
+              corner={radius.xl - space.s1}
+            />
+          )}
           {items.map((t, i) => {
             const selected = i === index;
             const color = selected ? 'primaryText' : 'textMuted';
@@ -80,6 +86,8 @@ export function GlassTabBar({ items, index }: { items: TabItem[]; index: number 
                 accessibilityRole="tab"
                 accessibilityLabel={t.title}
                 accessibilityState={{ selected }}
+                // Open on touch down; onPress stays for screen readers, and is a no-op on the open tab.
+                onPressIn={t.onPress}
                 onPress={t.onPress}
                 onLongPress={t.onLongPress}
                 style={({ pressed }) => ({
