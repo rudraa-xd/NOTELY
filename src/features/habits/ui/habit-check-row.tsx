@@ -27,7 +27,7 @@ export function HabitCheckRow({ day, date }: { day: HabitDay; date: string }) {
           label={`${day.habit.name}, done`}
           checked={day.checked}
           disabled={archived || date < day.habit.startDate}
-          onChange={(v) => void act(habits.setCheckin(day.habit.id, date, v))}
+          onChange={(v) => act(habits.setCheckin(day.habit.id, date, v))}
         />
       }
     />

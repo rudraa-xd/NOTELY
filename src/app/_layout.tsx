@@ -78,7 +78,8 @@ function Navigation() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.bg },
-          animation: reduceMotion ? 'none' : 'default',
+          // Android's own transition takes 450 ms; this one takes 200.
+          animation: reduceMotion ? 'none' : 'ios_from_right',
         }}
       />
       {message && <Snackbar key={message.key} text={message.text} onDismiss={clear} />}

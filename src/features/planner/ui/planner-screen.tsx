@@ -17,6 +17,7 @@ import {
   Text,
   WeekStrip,
   LoadError,
+  Panel,
 } from '@/design-system';
 import { OccurrenceSheet } from './occurrence-sheet';
 import { PlannerRow } from './planner-row';
@@ -82,14 +83,14 @@ export function PlannerScreen() {
           );
         return (
           <Section key={d} title={title}>
-            <View>
+            <Panel>
               {items.map((o, i) => (
                 <View key={o.item.id}>
                   {i > 0 && <Divider />}
                   <PlannerRow occurrence={o} onPress={() => setOpen(o)} />
                 </View>
               ))}
-            </View>
+            </Panel>
           </Section>
         );
       })}

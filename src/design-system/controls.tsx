@@ -1,4 +1,4 @@
-import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { useEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -8,8 +8,9 @@ import {
   type TextInputProps,
 } from 'react-native';
 import { Icon, IconButton, Text, type IconName } from './layout';
+import { PressableScale, SlideThumb } from './motion';
 import { useTheme } from './theme';
-import { radius, space, TOUCH, type } from './tokens';
+import { glass, radius, sheen, space, TOUCH, type } from './tokens';
 
 /** `dangerQuiet` is a destructive action that asks for confirmation before it does anything. */
 type Kind = 'primary' | 'secondary' | 'danger' | 'ghost' | 'dangerQuiet';
@@ -36,12 +37,11 @@ export function Button(p: {
             ? 'danger'
             : 'text';
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityState={{ disabled: blocked, busy: !!p.busy }}
       disabled={blocked}
       onPress={p.onPress}
-      android_ripple={{ color: filled ? colors.border : colors.surfaceAlt }}
       style={{
         minHeight: TOUCH,
         flexDirection: 'row',
@@ -53,9 +53,16 @@ export function Button(p: {
         borderRadius: radius.md,
         overflow: 'hidden',
         borderWidth: kind === 'secondary' ? 1 : 0,
-        borderColor: colors.border,
+        borderColor: colors.glassBorder,
         backgroundColor:
-          kind === 'primary' ? colors.primary : kind === 'danger' ? colors.dangerFill : 'transparent',
+          kind === 'primary'
+            ? colors.primary
+            : kind === 'danger'
+              ? colors.dangerFill
+              : kind === 'secondary'
+                ? colors.glass
+                : 'transparent',
+        ...(filled ? { experimental_backgroundImage: sheen('rgba(255,255,255,0.16)') } : {}),
         opacity: p.disabled ? 0.45 : 1,
       }}
     >
@@ -67,7 +74,7 @@ export function Button(p: {
       <Text color={ink} style={{ fontWeight: '600', textAlign: 'center', flexShrink: 1 }}>
         {p.title}
       </Text>
-    </Pressable>
+    </PressableScale>
   );
 }
 
@@ -75,23 +82,25 @@ export function Button(p: {
 export function Fab({ label, onPress }: { label: string; onPress: () => void }) {
   const { colors } = useTheme();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      android_ripple={{ color: colors.border }}
       style={{
-        width: 56,
-        height: 56,
+        width: 60,
+        height: 60,
         borderRadius: radius.lg,
         overflow: 'hidden',
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: colors.primary,
+        borderWidth: 1,
+        borderColor: 'rgba(255,255,255,0.3)',
+        experimental_backgroundImage: sheen('rgba(255,255,255,0.28)'),
       }}
     >
-      <Icon name="plus" color="onPrimary" size={26} />
-    </Pressable>
+      <Icon name="plus" color="onPrimary" size={28} />
+    </PressableScale>
   );
 }
 
@@ -121,7 +130,7 @@ export function TextField({ label, error, secret, hideLabel, ref, multiline, ...
           minHeight: TOUCH,
           borderRadius: radius.md,
           borderWidth: 1,
-          borderColor: error ? colors.danger : focused ? colors.primary : colors.surfaceAlt,
+          borderColor: error ? colors.danger : focused ? colors.primary : colors.glassBorder,
           backgroundColor: colors.surfaceAlt,
         }}
       >
@@ -181,18 +190,28 @@ export function TextField({ label, error, secret, hideLabel, ref, multiline, ...
 export function Checkbox(p: {
   label: string;
   checked: boolean;
-  onChange: (next: boolean) => void;
+  /** Return the write's result, and a failed one puts the box back. */
+  onChange: (next: boolean) => void | Promise<{ ok: boolean }>;
   round?: boolean;
   disabled?: boolean;
 }) {
   const { colors } = useTheme();
+  // Ticks at once; the stored value takes over when it arrives.
+  const [pending, setPending] = useState<boolean | null>(null);
+  useEffect(() => setPending(null), [p.checked]);
+  const checked = pending ?? p.checked;
+  const toggle = async () => {
+    setPending(!checked);
+    const r = await p.onChange(!checked);
+    if (r && !r.ok) setPending(null);
+  };
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={p.label}
-      accessibilityState={{ checked: p.checked, disabled: !!p.disabled }}
+      accessibilityState={{ checked, disabled: !!p.disabled }}
       disabled={p.disabled}
-      onPress={() => p.onChange(!p.checked)}
+      onPress={() => void toggle()}
       style={{
         width: TOUCH,
         height: TOUCH,
@@ -210,11 +229,11 @@ export function Checkbox(p: {
           borderWidth: 2,
           alignItems: 'center',
           justifyContent: 'center',
-          borderColor: p.checked ? colors.primary : colors.textMuted,
-          backgroundColor: p.checked ? colors.primary : 'transparent',
+          borderColor: checked ? colors.primary : colors.textMuted,
+          backgroundColor: checked ? colors.primary : 'transparent',
         }}
       >
-        {p.checked && <Icon name="check" size={16} color="onPrimary" />}
+        {checked && <Icon name="check" size={16} color="onPrimary" />}
       </View>
     </Pressable>
   );
@@ -265,7 +284,7 @@ export function Chip(p: {
 }) {
   const { colors } = useTheme();
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={p.hint ?? p.label}
       accessibilityState={{ selected: !!p.selected }}
@@ -283,7 +302,10 @@ export function Chip(p: {
           paddingHorizontal: space.s3,
           paddingVertical: space.s1,
           borderRadius: radius.pill,
-          backgroundColor: p.selected ? colors.primary : colors.surfaceAlt,
+          borderWidth: 1,
+          borderColor: p.selected ? 'rgba(255,255,255,0.3)' : colors.glassBorder,
+          backgroundColor: p.selected ? colors.primary : colors.glass,
+          experimental_backgroundImage: sheen(p.selected ? 'rgba(255,255,255,0.22)' : colors.highlight),
         }}
       >
         {p.icon && <Icon name={p.icon} size={16} color={p.selected ? 'onPrimary' : 'text'} />}
@@ -291,7 +313,7 @@ export function Chip(p: {
           {p.label}
         </Text>
       </View>
-    </Pressable>
+    </PressableScale>
   );
 }
 export const ChipRow = ({ children }: { children: ReactNode }) => (
@@ -307,6 +329,7 @@ export function SegmentedControl<T extends string | number>(p: {
   onChange: (v: T) => void;
 }) {
   const { colors } = useTheme();
+  const [width, setWidth] = useState(0);
   return (
     <View style={{ gap: space.s1 }}>
       {!p.hideLabel && (
@@ -314,44 +337,49 @@ export function SegmentedControl<T extends string | number>(p: {
           {p.label}
         </Text>
       )}
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel={p.label}
-        style={{
-          flexDirection: 'row',
-          borderRadius: radius.md,
-          backgroundColor: colors.surfaceAlt,
-          padding: 2,
-        }}
-      >
-        {p.options.map((o) => {
-          const selected = o.value === p.value;
-          return (
-            <Pressable
-              key={String(o.value)}
-              accessibilityRole="radio"
-              accessibilityLabel={`${p.label}: ${o.label}`}
-              accessibilityState={{ checked: selected }}
-              onPress={() => p.onChange(o.value)}
-              style={{
-                flex: 1,
-                minHeight: TOUCH,
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: radius.md - 2,
-                backgroundColor: selected ? colors.elevated : 'transparent',
-              }}
-            >
-              <Text
-                variant="bodySmall"
-                color={selected ? 'primaryText' : 'textMuted'}
-                style={selected && { fontWeight: '600' }}
+      <View style={[glass(colors), { borderRadius: radius.md, padding: 2 }]}>
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={p.label}
+          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+          style={{ flexDirection: 'row' }}
+        >
+          {width > 0 && (
+            <SlideThumb
+              index={Math.max(
+                0,
+                p.options.findIndex((o) => o.value === p.value),
+              )}
+              width={width / p.options.length}
+            />
+          )}
+          {p.options.map((o) => {
+            const selected = o.value === p.value;
+            return (
+              <Pressable
+                key={String(o.value)}
+                accessibilityRole="radio"
+                accessibilityLabel={`${p.label}: ${o.label}`}
+                accessibilityState={{ checked: selected }}
+                onPress={() => p.onChange(o.value)}
+                style={{
+                  flex: 1,
+                  minHeight: TOUCH,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
-                {o.label}
-              </Text>
-            </Pressable>
-          );
-        })}
+                <Text
+                  variant="bodySmall"
+                  color={selected ? 'primaryText' : 'textMuted'}
+                  style={selected && { fontWeight: '600' }}
+                >
+                  {o.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
     </View>
   );

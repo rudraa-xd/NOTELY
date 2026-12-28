@@ -13,6 +13,8 @@ import {
   Fab,
   IconButton,
   Screen,
+  LIST_SCROLL,
+  useTabBarSpace,
   TextField,
   space,
   LoadError,
@@ -37,6 +39,7 @@ export const useNotesFilter = create<NotesFilter>((set) => ({
 export function NotesScreen() {
   const { notes, folders, tags } = useServices();
   const filter = useNotesFilter();
+  const tabBar = useTabBarSpace();
   const [text, setText] = useState('');
   const needle = useDeferredValue(text.trim());
   const [limit, setLimit] = useState(PAGE);
@@ -73,6 +76,7 @@ export function NotesScreen() {
       floating={<Fab label="New note" onPress={() => router.push('/note/new')} />}
     >
       <FlatList
+        {...LIST_SCROLL}
         // The default keeps 21 screens of rows mounted, which costs memory on long lists.
         windowSize={11}
         data={data ?? []}
@@ -82,7 +86,7 @@ export function NotesScreen() {
         keyboardShouldPersistTaps="handled"
         onEndReachedThreshold={0.5}
         onEndReached={() => data && data.length >= limit && setLimit(limit + PAGE)}
-        contentContainerStyle={{ paddingHorizontal: space.s4, paddingBottom: 96 }}
+        contentContainerStyle={{ paddingHorizontal: space.s4, paddingBottom: 96 + tabBar }}
         ListHeaderComponent={
           <View style={{ gap: space.s3, paddingVertical: space.s2 }}>
             <TextField

@@ -12,8 +12,20 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PressableScale } from './motion';
 import { useTheme } from './theme';
-import { BRAND_GRADIENT, radius, space, TOUCH, type, type Colors, type TypeToken } from './tokens';
+import {
+  ambient,
+  BRAND_GRADIENT,
+  glass,
+  radius,
+  space,
+  TAB_BAR,
+  TOUCH,
+  type,
+  type Colors,
+  type TypeToken,
+} from './tokens';
 
 export type IconName = ComponentProps<typeof Feather>['name'];
 
@@ -124,7 +136,7 @@ export interface ScreenProps {
   footer?: ReactNode;
   children: ReactNode;
 }
-function useKeyboardState(): boolean {
+export function useKeyboardShown(): boolean {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const subs = [
@@ -135,6 +147,16 @@ function useKeyboardState(): boolean {
   }, []);
   return shown;
 }
+
+/** Room a tab screen's scrolling content leaves at the end, so rows scroll under the bar and clear it. */
+export function useTabBarSpace(): number {
+  const insets = useSafeAreaInsets();
+  return useKeyboardShown() ? 0 : TAB_BAR + insets.bottom;
+}
+
+/** A flick travels farther than Android's default (0.985), and rows are filled in soon enough to keep up. */
+export const SCROLL = { decelerationRate: 0.993 } as const;
+export const LIST_SCROLL = { ...SCROLL, updateCellsBatchingPeriod: 16, maxToRenderPerBatch: 16 } as const;
 
 export function Screen({
   title,
@@ -149,8 +171,9 @@ export function Screen({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   // The keyboard covers the navigation bar, so its space is only kept free while no keyboard shows.
-  const keyboard = useKeyboardState();
-  const bottom = root || keyboard ? 0 : insets.bottom;
+  const keyboard = useKeyboardShown();
+  const bar = useTabBarSpace();
+  const bottom = root ? bar : keyboard ? 0 : insets.bottom;
   return (
     <View
       style={{
@@ -161,10 +184,23 @@ export function Screen({
         paddingRight: insets.right,
       }}
     >
+      <View
+        pointerEvents="none"
+        renderToHardwareTextureAndroid
+        style={{
+          position: 'absolute',
+          top: 0,
+          bottom: 0,
+          left: 0,
+          right: 0,
+          experimental_backgroundImage: ambient(colors),
+        }}
+      />
       <AppBar title={title} onBack={onBack} actions={actions} large={!!root} />
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         {scroll ? (
           <ScrollView
+            {...SCROLL}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
               padding: space.s4,
@@ -176,7 +212,7 @@ export function Screen({
             {children}
           </ScrollView>
         ) : (
-          <View style={{ flex: 1, paddingBottom: bottom }}>{children}</View>
+          <View style={{ flex: 1, paddingBottom: root ? 0 : bottom }}>{children}</View>
         )}
         {floating && (
           <View style={{ position: 'absolute', right: space.s4, bottom: bottom + space.s4 }}>{floating}</View>
@@ -188,8 +224,8 @@ export function Screen({
               paddingTop: space.s3,
               paddingBottom: bottom + space.s3,
               borderTopWidth: 1,
-              borderColor: colors.border,
-              backgroundColor: colors.bg,
+              borderColor: colors.glassBorder,
+              backgroundColor: colors.glass,
             }}
           >
             {footer}
@@ -213,25 +249,29 @@ export function Card({
 }) {
   const { colors } = useTheme();
   const box: ViewStyle = {
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
+    ...glass(colors),
+    borderRadius: radius.lg,
     padding: space.s4,
     gap: space.s2,
     overflow: 'hidden',
   };
   if (!onPress) return <View style={[box, style]}>{children}</View>;
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      android_ripple={{ color: colors.surfaceAlt }}
       style={[box, style]}
     >
       {children}
-    </Pressable>
+    </PressableScale>
   );
 }
+
+/** One glass surface around a group of rows. The rows themselves stay plain, so long lists cost no more. */
+export const Panel = ({ children }: { children: ReactNode }) => (
+  <Card style={{ paddingVertical: space.s1, gap: space.s0 }}>{children}</Card>
+);
 
 export function Section(p: { title: string; action?: ReactNode; children: ReactNode }) {
   return (
@@ -300,7 +340,7 @@ export const BrandAccent = () => (
 
 export const Divider = () => {
   const { colors } = useTheme();
-  return <View style={{ height: 1, backgroundColor: colors.border }} />;
+  return <View style={{ height: 1, backgroundColor: colors.glassBorder }} />;
 };
 
 export function EmptyState(p: {
@@ -309,11 +349,25 @@ export function EmptyState(p: {
   body?: string | undefined;
   action?: ReactNode;
 }) {
+  const { colors } = useTheme();
   return (
     <View
       style={{ alignItems: 'center', gap: space.s2, paddingVertical: space.s6, paddingHorizontal: space.s5 }}
     >
-      <Icon name={p.icon} color="textMuted" size={28} />
+      <View
+        style={[
+          glass(colors),
+          {
+            width: 64,
+            height: 64,
+            borderRadius: radius.pill,
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+        ]}
+      >
+        <Icon name={p.icon} color="textMuted" size={28} />
+      </View>
       <Text style={{ textAlign: 'center', fontWeight: '600' }}>{p.title}</Text>
       {!!p.body && (
         <Text variant="bodySmall" color="textMuted" style={{ textAlign: 'center' }}>
@@ -336,15 +390,16 @@ export function Banner(p: { tone: keyof typeof BANNER; text: string; action?: Re
   return (
     <View
       accessibilityRole="alert"
-      style={{
-        flexDirection: 'row',
-        gap: space.s3,
-        padding: space.s3,
-        borderRadius: radius.md,
-        borderWidth: 1,
-        borderColor: colors[color],
-        backgroundColor: colors.surface,
-      }}
+      style={[
+        glass(colors),
+        {
+          flexDirection: 'row',
+          gap: space.s3,
+          padding: space.s3,
+          borderRadius: radius.md,
+          borderColor: colors[color],
+        },
+      ]}
     >
       <View style={{ paddingTop: 1 }}>
         <Icon name={icon} color={color} size={20} />

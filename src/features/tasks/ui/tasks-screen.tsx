@@ -3,7 +3,18 @@ import { FlatList, View } from 'react-native';
 import { create } from 'zustand';
 import type { Task } from '@/core/contracts';
 import { refreshData, useQuery, useServices, useToday } from '@/core/services';
-import { Button, Chip, Divider, EmptyState, Fab, Screen, space, LoadError } from '@/design-system';
+import {
+  Button,
+  Chip,
+  Divider,
+  EmptyState,
+  Fab,
+  Screen,
+  LIST_SCROLL,
+  useTabBarSpace,
+  space,
+  LoadError,
+} from '@/design-system';
 import { SearchAction } from '@/features/search/ui/search-action';
 import { TaskRow } from './task-row';
 
@@ -23,6 +34,7 @@ const useTaskFilter = create<{ filter: Filter; setFilter: (f: Filter) => void }>
 export function TasksScreen() {
   const { tasks } = useServices();
   const today = useToday();
+  const tabBar = useTabBarSpace();
   const { filter, setFilter } = useTaskFilter();
   const { data, error } = useQuery<Task[]>(() => {
     if (filter === 'today') return tasks.list({ dueOn: today });
@@ -40,13 +52,14 @@ export function TasksScreen() {
       floating={<Fab label="New task" onPress={() => router.push('/task/new')} />}
     >
       <FlatList
+        {...LIST_SCROLL}
         // The default keeps 21 screens of rows mounted, which costs memory on long lists.
         windowSize={11}
         data={shown ?? []}
         keyExtractor={(t) => t.id}
         renderItem={({ item }) => <TaskRow task={item} today={today} />}
         ItemSeparatorComponent={Divider}
-        contentContainerStyle={{ paddingHorizontal: space.s4, paddingBottom: 96 }}
+        contentContainerStyle={{ paddingHorizontal: space.s4, paddingBottom: 96 + tabBar }}
         ListHeaderComponent={
           <View style={{ gap: space.s2, paddingVertical: space.s2 }}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.s2 }}>

@@ -48,6 +48,8 @@ export function WeekdayPicker(p: {
               borderRadius: radius.md,
               alignItems: 'center',
               justifyContent: 'center',
+              borderWidth: 1,
+              borderColor: colors.glassBorder,
               backgroundColor: on ? colors.primary : colors.surfaceAlt,
             }}
           >
@@ -236,6 +238,8 @@ const PickerRow = (p: { label: string; value: string; icon: 'calendar' | 'clock'
           gap: space.s2,
           paddingHorizontal: space.s3,
           borderRadius: radius.md,
+          borderWidth: 1,
+          borderColor: colors.glassBorder,
           backgroundColor: colors.surfaceAlt,
         }}
       >
