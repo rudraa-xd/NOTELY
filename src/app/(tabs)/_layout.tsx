@@ -27,7 +27,8 @@ export default function TabsLayout() {
   const [height, setHeight] = useState(0);
   const barTop = useRef(Infinity);
   useEffect(() => {
-    barTop.current = height ? height - barSpace : Infinity;
+    // No bar means the keyboard is up: then a sideways drag is for the text, not the tabs.
+    barTop.current = !height ? Infinity : barSpace ? height - barSpace : 0;
   }, [height, barSpace]);
   const swiped = useRef(false);
   const [swipe] = useState(() =>
