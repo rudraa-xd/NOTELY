@@ -47,6 +47,7 @@ export default function TabsLayout() {
           headerShown: false,
           sceneStyle: { backgroundColor: colors.bg },
           animation: reduceMotion ? 'none' : 'shift',
+          transitionSpec: { animation: 'timing', config: { duration: 110 } },
         }}
         tabBar={({ state, emitter, navigateToTab }) => {
           tabs.current = { index: state.index, open: (i) => navigateToTab(state.routes[i]!.key) };

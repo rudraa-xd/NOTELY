@@ -154,6 +154,10 @@ export function useTabBarSpace(): number {
   return useKeyboardShown() ? 0 : TAB_BAR + insets.bottom;
 }
 
+/** A flick travels farther than Android's default (0.985), and rows are filled in soon enough to keep up. */
+export const SCROLL = { decelerationRate: 0.993 } as const;
+export const LIST_SCROLL = { ...SCROLL, updateCellsBatchingPeriod: 16, maxToRenderPerBatch: 16 } as const;
+
 export function Screen({
   title,
   onBack,
@@ -196,6 +200,7 @@ export function Screen({
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         {scroll ? (
           <ScrollView
+            {...SCROLL}
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{
               padding: space.s4,

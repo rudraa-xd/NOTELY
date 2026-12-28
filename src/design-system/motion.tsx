@@ -53,9 +53,9 @@ function useSlide(index: number) {
     if (reduceMotion) return position.setValue(index);
     const spring = Animated.spring(position, {
       toValue: index,
-      stiffness: 260,
-      damping: 24,
-      mass: 0.9,
+      stiffness: 520,
+      damping: 34,
+      mass: 0.7,
       // The ends of a row are walls: the capsule must not poke out of the bar.
       overshootClamping: true,
       useNativeDriver: true,

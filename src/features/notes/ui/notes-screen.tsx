@@ -13,6 +13,7 @@ import {
   Fab,
   IconButton,
   Screen,
+  LIST_SCROLL,
   useTabBarSpace,
   TextField,
   space,
@@ -75,6 +76,7 @@ export function NotesScreen() {
       floating={<Fab label="New note" onPress={() => router.push('/note/new')} />}
     >
       <FlatList
+        {...LIST_SCROLL}
         // The default keeps 21 screens of rows mounted, which costs memory on long lists.
         windowSize={11}
         data={data ?? []}

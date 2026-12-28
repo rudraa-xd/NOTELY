@@ -10,6 +10,7 @@ import {
   EmptyState,
   Fab,
   Screen,
+  LIST_SCROLL,
   useTabBarSpace,
   space,
   LoadError,
@@ -51,6 +52,7 @@ export function TasksScreen() {
       floating={<Fab label="New task" onPress={() => router.push('/task/new')} />}
     >
       <FlatList
+        {...LIST_SCROLL}
         // The default keeps 21 screens of rows mounted, which costs memory on long lists.
         windowSize={11}
         data={shown ?? []}
