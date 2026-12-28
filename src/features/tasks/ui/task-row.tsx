@@ -41,7 +41,7 @@ export function TaskRow({ task, today }: { task: Task; today: string }) {
           round
           label={`${task.title}, completed`}
           checked={done}
-          onChange={(v) => void act(tasks.setCompleted(task.id, v))}
+          onChange={(v) => act(tasks.setCompleted(task.id, v))}
         />
       }
     />

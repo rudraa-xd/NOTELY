@@ -36,7 +36,7 @@ export function PlannerRow({
           round
           label={`${o.item.title}, completed`}
           checked={o.completed}
-          onChange={(v) => void act(planner.setOccurrenceCompleted(o.item.id, o.date, v))}
+          onChange={(v) => act(planner.setOccurrenceCompleted(o.item.id, o.date, v))}
         />
       }
     />

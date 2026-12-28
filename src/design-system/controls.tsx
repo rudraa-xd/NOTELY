@@ -1,4 +1,4 @@
-import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { useEffect, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -190,18 +190,28 @@ export function TextField({ label, error, secret, hideLabel, ref, multiline, ...
 export function Checkbox(p: {
   label: string;
   checked: boolean;
-  onChange: (next: boolean) => void;
+  /** Return the write's result, and a failed one puts the box back. */
+  onChange: (next: boolean) => void | Promise<{ ok: boolean }>;
   round?: boolean;
   disabled?: boolean;
 }) {
   const { colors } = useTheme();
+  // Ticks at once; the stored value takes over when it arrives.
+  const [pending, setPending] = useState<boolean | null>(null);
+  useEffect(() => setPending(null), [p.checked]);
+  const checked = pending ?? p.checked;
+  const toggle = async () => {
+    setPending(!checked);
+    const r = await p.onChange(!checked);
+    if (r && !r.ok) setPending(null);
+  };
   return (
     <Pressable
       accessibilityRole="checkbox"
       accessibilityLabel={p.label}
-      accessibilityState={{ checked: p.checked, disabled: !!p.disabled }}
+      accessibilityState={{ checked, disabled: !!p.disabled }}
       disabled={p.disabled}
-      onPress={() => p.onChange(!p.checked)}
+      onPress={() => void toggle()}
       style={{
         width: TOUCH,
         height: TOUCH,
@@ -219,11 +229,11 @@ export function Checkbox(p: {
           borderWidth: 2,
           alignItems: 'center',
           justifyContent: 'center',
-          borderColor: p.checked ? colors.primary : colors.textMuted,
-          backgroundColor: p.checked ? colors.primary : 'transparent',
+          borderColor: checked ? colors.primary : colors.textMuted,
+          backgroundColor: checked ? colors.primary : 'transparent',
         }}
       >
-        {p.checked && <Icon name="check" size={16} color="onPrimary" />}
+        {checked && <Icon name="check" size={16} color="onPrimary" />}
       </View>
     </Pressable>
   );

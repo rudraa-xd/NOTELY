@@ -86,7 +86,7 @@ A floating glass tab bar that content scrolls under; its capsule stretches and s
 
 Optimistic UI only for check-ins/toggles with rollback on error; every list has an empty state; loading states for any operation > 300 ms; long operations (backup/restore) show progress, allow cancel where safe, and keep the screen awake only while running; error messages use plain language and map `AppError.code` to fixed copy (no raw messages).
 
-**Motion:** the tab capsule and segment thumb slide to the new choice, stretching on the way and never passing the ends. Tab screens shift. Buttons, chips, cards and the FAB shrink slightly while pressed. It runs on the native driver only when touched. Motion is quick: a tab change takes about a tenth of a second, opening a screen a fifth, and a flick scrolls farther than the Android default. With reduced motion nothing moves, and a press dims the control.
+**Motion:** the tab capsule and segment thumb slide to the new choice, stretching on the way and never passing the ends. Tab screens shift. Buttons, chips, cards and the FAB shrink slightly while pressed. It runs on the native driver only when touched. Motion is quick: a tab change takes about a tenth of a second, opening a screen a fifth, popups and sheets 140 ms, checkboxes tick before the write finishes, and a flick scrolls farther than the Android default. With reduced motion nothing moves, and a press dims the control.
 
 ## 8. Accessibility
 
