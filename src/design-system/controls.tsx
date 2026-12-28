@@ -97,7 +97,6 @@ export function Fab({ label, onPress }: { label: string; onPress: () => void }) 
         borderWidth: 1,
         borderColor: 'rgba(255,255,255,0.3)',
         experimental_backgroundImage: sheen('rgba(255,255,255,0.28)'),
-        boxShadow: '0px 8px 20px rgba(232,80,2,0.35)',
       }}
     >
       <Icon name="plus" color="onPrimary" size={28} />

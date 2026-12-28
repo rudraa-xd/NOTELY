@@ -182,6 +182,7 @@ export function Screen({
     >
       <View
         pointerEvents="none"
+        renderToHardwareTextureAndroid
         style={{
           position: 'absolute',
           top: 0,

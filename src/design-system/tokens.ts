@@ -124,7 +124,7 @@ export const glass = (c: Colors): ViewStyle => ({
   borderWidth: 1,
   borderColor: c.glassBorder,
   experimental_backgroundImage: sheen(c.highlight),
-  boxShadow: `inset 0px 1px 1px 0px ${c.rim}`,
+  borderTopColor: c.rim,
 });
 /** Three soft pools of light. One static layer per screen. */
 export const ambient = (c: Colors) =>

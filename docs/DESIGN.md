@@ -39,7 +39,7 @@ The identity is dark-first: the dark theme is the reference and the light theme 
 | `elevated`                | #F9F9F9                     | #111111                     | dialogs and sheets                                                          |
 | `glass` / `glassBorder`   | white 72% / black 9%        | white 8% / white 14%        | glass surfaces and their edge                                               |
 | `highlight`               | white 90%                   | white 6%                    | sheen on a surface's top edge                                               |
-| `rim`                     | white                       | white 28%                   | inset line along a surface's top edge                                       |
+| `rim`                     | white                       | white 28%                   | brighter top border of a surface                                            |
 | `bar`                     | white 95%                   | near-black 94%              | the floating tab bar, which rows scroll under                               |
 | `glow` / `glowDeep`       | orange 16% / red 9%         | orange 20% / red 22%        | the still light behind every screen                                         |
 | `accentGlass`             | orange 13%                  | orange 24%                  | capsule behind the selected tab or segment                                  |

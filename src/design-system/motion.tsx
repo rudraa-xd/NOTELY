@@ -83,7 +83,7 @@ export function SlideThumb(p: { index: number; width: number; corner?: number })
         borderRadius: p.corner ?? radius.md - 2,
         borderWidth: 1,
         borderColor: colors.glassBorder,
-        boxShadow: `inset 0px 1px 1px 0px ${colors.rim}`,
+        borderTopColor: colors.rim,
         backgroundColor: colors.accentGlass,
         // Stretches on the way, like a drop of liquid, and is itself again on arrival.
         transform: [
