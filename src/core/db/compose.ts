@@ -18,18 +18,22 @@ import { expoNotifier } from '@/features/backup/platform/expo-notifier';
 import { createFileGateway } from '@/features/backup/platform/file-gateway';
 import { createReminderScheduler } from '@/features/backup/platform/reminder-scheduler';
 import { createHabitService } from '@/features/habits/data/habit-service';
+import { createAttachmentService } from '@/features/notes/data/attachment-service';
+import { createAttachmentStore } from '@/features/notes/data/attachment-store';
 import {
   createFolderRepository,
   createNoteRepository,
   createTagRepository,
 } from '@/features/notes/data/note-repositories';
+import { createAttachmentGateway } from '@/features/notes/platform/attachment-gateway';
+import { createNativePdfOpener } from '@/features/notes/platform/pdf-opener';
 import { createPlannerService } from '@/features/planner/data/planner-service';
 import { createStatsService } from '@/features/stats/data/stats-service';
 import { createTaskService } from '@/features/tasks/data/task-service';
 import { createOrm, type SqlConnection } from './client';
 import { createDbGate, openEncrypted } from './db-gate';
 import { openExpoConnection } from './expo-client';
-import { expoDbFiles, expoKeyStore } from './expo-platform';
+import { expoAttachmentKeyStore, expoDbFiles, expoKeyStore } from './expo-platform';
 import { createLiveConnection } from './live-connection';
 import { migrate } from './migrate';
 
@@ -47,7 +51,8 @@ export function createApp(): AppRuntime {
   const logger = createLogger(__DEV__);
   const directory = strip(String(defaultDatabaseDirectory));
   const livePath = `${directory}/app.db`;
-  const paths = restorePaths(livePath, `${strip(Paths.document.uri)}/restore`);
+  const liveAttachments = `${strip(Paths.document.uri)}/attachments`;
+  const paths = restorePaths(livePath, `${strip(Paths.document.uri)}/restore`, liveAttachments);
   const crypto = createNativeCrypto();
   const time = createTimeService();
   const randomBytes = (n: number) => Crypto.getRandomBytes(n);
@@ -81,6 +86,25 @@ export function createApp(): AppRuntime {
   const { store, deviceStatus, ensureFirstRun } = createPreferences(conn, time);
   const habits = createHabitService(ctx);
   const files = createFileGateway();
+  const noteAttachmentFiles = createAttachmentGateway();
+  const pdfOpener = createNativePdfOpener();
+  const attachmentStore = createAttachmentStore({
+    crypto,
+    files: expoEngineFiles,
+    keys: expoAttachmentKeyStore,
+    dir: liveAttachments,
+  });
+  const attachments = createAttachmentService({
+    ctx,
+    store: attachmentStore,
+    sourceFiles: expoEngineFiles,
+    pdfOpener,
+  });
+  const notes = createNoteRepository(ctx, {
+    onAttachmentsDeleted: (ids) => {
+      for (const id of ids) attachmentStore.removeFiles(id);
+    },
+  });
   const reminders = createReminderScheduler({
     preferences: store,
     deviceStatus,
@@ -97,6 +121,7 @@ export function createApp(): AppRuntime {
     appVersion: Constants.expoConfig?.version ?? '0.0.0',
     newId: ctx.newId,
     openDatabase: openWithDeviceKey,
+    attachmentKeys: expoAttachmentKeyStore,
     live: { connection: gate.connection, close: gate.close, open: gate.open },
     onRestored: (at) =>
       void conn.run(
@@ -113,10 +138,18 @@ export function createApp(): AppRuntime {
     openWithDeviceKey,
     backupAvailable: crypto !== null,
     logger,
-    discardCacheFiles: backup.discardCacheFiles,
+    attachmentKeys: expoAttachmentKeyStore,
+    onEraseExtra: () => pdfOpener?.revokeAll(),
+    discardCacheFiles: async () => {
+      await backup.discardCacheFiles();
+      for (const f of expoEngineFiles.list(`${strip(Paths.cache.uri)}/attachments`)) {
+        expoEngineFiles.remove(f);
+      }
+    },
     cancelReminders: reminders.cancelAll,
     onReady: async () => {
       ensureFirstRun();
+      await attachments.sweepOrphans();
       await reminders.reconcile();
     },
   });
@@ -128,7 +161,9 @@ export function createApp(): AppRuntime {
       deviceStatus,
       tasks: createTaskService(ctx),
       habits,
-      notes: createNoteRepository(ctx),
+      notes,
+      attachments,
+      noteAttachmentFiles,
       folders: createFolderRepository(ctx),
       tags: createTagRepository(ctx),
       planner: createPlannerService(ctx),

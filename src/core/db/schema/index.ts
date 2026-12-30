@@ -34,6 +34,44 @@ export const notes = sqliteTable(
   ],
 );
 
+export const noteAttachments = sqliteTable(
+  'note_attachments',
+  {
+    id: id(),
+    noteId: text('note_id')
+      .notNull()
+      .references(() => notes.id, { onDelete: 'cascade' }),
+    kind: text('kind', { enum: ['image', 'pdf'] }).notNull(),
+    mimeType: text('mime_type', {
+      enum: ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],
+    }).notNull(),
+    fileName: text('file_name').notNull(),
+    byteSize: integer('byte_size').notNull(),
+    sha256: text('sha256').notNull(),
+    streamHeaderB64: text('stream_header_b64').notNull(),
+    width: integer('width'),
+    height: integer('height'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index('idx_note_attachments_note').on(t.noteId, t.createdAt),
+    check('ck_att_kind', sql`${t.kind} IN ('image', 'pdf')`),
+    check('ck_att_mime', sql`${t.mimeType} IN ('image/jpeg', 'image/png', 'image/webp', 'application/pdf')`),
+    check(
+      'ck_att_kind_mime',
+      sql`(${t.kind} = 'image' AND ${t.mimeType} IN ('image/jpeg', 'image/png', 'image/webp')) OR (${t.kind} = 'pdf' AND ${t.mimeType} = 'application/pdf')`,
+    ),
+    check('ck_att_name', sql`length(${t.fileName}) BETWEEN 1 AND 255`),
+    check('ck_att_size', sql`${t.byteSize} BETWEEN 1 AND 26214400`),
+    check('ck_att_sha256', sql`length(${t.sha256}) = 64`),
+    check('ck_att_header', sql`length(${t.streamHeaderB64}) = 32`),
+    check(
+      'ck_att_dims',
+      sql`(${t.width} IS NULL AND ${t.height} IS NULL) OR (${t.width} > 0 AND ${t.height} > 0)`,
+    ),
+  ],
+);
+
 export const tags = sqliteTable(
   'tags',
   { id: id(), name: text('name').notNull(), createdAt: createdAt() },

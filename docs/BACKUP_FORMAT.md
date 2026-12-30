@@ -1,6 +1,6 @@
-# BACKUP_FORMAT.md — Encrypted backup archive, format version 1
+# BACKUP_FORMAT.md — Encrypted backup archive, format versions 1 & 2
 
-> Owner: A · any change needs Dev B's approval · Updated: 2026-12-16 · Status: **Draft; numeric parameters and library calls are finalized after spike S-1** ([ADR-003](DECISIONS.md#adr-003), [ADR-004](DECISIONS.md#adr-004)). Flow: [BACKUP_RESTORE.md](BACKUP_RESTORE.md). Contract: [API-CONTRACTS.md C-9](API-CONTRACTS.md#c-9).
+> Owner: A · any change needs Dev B's approval · Updated: 2026-12-31 · Status: **Format v2 supports Rich Notes & Attachments** ([ADR-003](DECISIONS.md#adr-003), [ADR-004](DECISIONS.md#adr-004), [ADR-026](DECISIONS.md#adr-026)). Flow: [BACKUP_RESTORE.md](BACKUP_RESTORE.md). Contract: [API-CONTRACTS.md C-9](API-CONTRACTS.md#c-9).
 
 ## 1. Overview
 One self-contained binary file, extension **`.notelybak`**, MIME `application/octet-stream`, suggested name `notely-backup-YYYYMMDD-HHmm.notelybak` (local time). Content = newline-delimited JSON records, encrypted as a libsodium `secretstream` (XChaCha20-Poly1305) keyed by an Argon2id-derived key from the user's passphrase. No key, passphrase, or device secret is ever written to the file. No compression in v1.
@@ -9,7 +9,7 @@ One self-contained binary file, extension **`.notelybak`**, MIME `application/oc
 | Offset | Size | Field |
 |---|---|---|
 | 0 | 4 | magic `4C 53 42 4B` ("LSBK") |
-| 4 | 2 | `formatVersion` (uint16) = **1** |
+| 4 | 2 | `formatVersion` (uint16) = **1** or **2** |
 | 6 | 2 | reserved = 0 (reject if non-zero) |
 | 8 | 4 | `H` = header JSON length in bytes (1 ≤ H ≤ 16,384) |
 | 12 | H | header JSON, UTF-8, keys sorted, no whitespace |
@@ -19,18 +19,26 @@ One self-contained binary file, extension **`.notelybak`**, MIME `application/oc
 ## 3. Header JSON
 ```json
 {"app":"notely","appVersion":"0.1.0","cipher":{"alg":"xchacha20poly1305-secretstream","chunkPlainBytes":65536,"streamHeaderB64":"<24 bytes>"},
- "createdAtUtcMs":1766000000000,"formatVersion":1,
+ "createdAtUtcMs":1766000000000,"formatVersion":2,
  "kdf":{"alg":"argon2id13","memlimitBytes":67108864,"opslimit":3,"saltB64":"<16 bytes>"},
- "payload":{"compression":"none","encoding":"ndjson-utf8"},"schemaVersion":1}
+ "payload":{"compression":"none","encoding":"ndjson-bin-v2"},"schemaVersion":3}
 ```
+Format version 1 uses `"formatVersion":1` and `"encoding":"ndjson-utf8"`. Readers accept format versions 1 and 2; writers emit format version 2.
 All header fields are visible and non-secret (app version, schema version, creation time, KDF parameters). They are authenticated, not encrypted. No key-check value is stored: a wrong passphrase and a tampered file both surface as `AUTH_FAILED` ("wrong passphrase or file modified"). Unknown header keys ⇒ reject. `header.formatVersion` must equal the prefix value; `header.schemaVersion` must equal the manifest's.
 
 ## 4. Payload records
-Plaintext stream = lines of JSON separated by `\n`, UTF-8, each line ≤ 4 MiB; lines may span chunk boundaries. Record order is fixed:
-1. `{"t":"manifest","formatVersion":1,"schemaVersion":1,"createdAtUtcMs":…,"tables":{"<table>":{"rows":N},…}}` — lists **every exported table** in export order ([DATABASE.md §2](DATABASE.md#2-table-index)), including empty ones.
-2. Row records `{"t":"row","table":"<name>","d":{<column>:<value>,…}}`, tables in export order (parents before children), rows in primary-key order. `d` contains exactly the table's columns (names = DB columns, values are JSON number/string/null; booleans stored as 0/1). No BLOBs in v1.
-3. `{"t":"end","rows":<total>}` as the final record.
-Exported tables in schema version 1: `folders, tags, notes, note_tags, tasks, habits, habit_schedule_versions, habit_checkins, planner_items, planner_completions, planner_exceptions, preferences`. Schema version 2 adds `habit_archive_periods` between `habit_schedule_versions` and `habit_checkins`; a version 1 archive restores with that table empty. **Never exported:** `device_state`, migration bookkeeping, FTS or other derived structures, DB key, app-lock/biometric material, notification IDs. `preferences` rows are limited to keys flagged portable in the registry ([SCHEMA.md §3](SCHEMA.md#3-preferences-registry-in-srccorecontractspreferencests-owner-io)); the reader additionally drops/rejects any non-portable key.
+Plaintext stream records are formatted as length-neutral NDJSON lines (`ndjson-utf8` in v1) or `ndjson-bin-v2` framed records in v2:
+- **Format v1 (`ndjson-utf8`):**
+  1. `{"t":"manifest","formatVersion":1,"schemaVersion":1|2,"createdAtUtcMs":…,"tables":{"<table>":{"rows":N},…}}`
+  2. Row records `{"t":"row","table":"<name>","d":{…}}`
+  3. `{"t":"end","rows":<total>}`
+- **Format v2 (`ndjson-bin-v2`):** length-prefixed framing (`[uint8 frameType][uint32 payloadLen][payload]`), frame type `0x01` for UTF-8 JSON control/row lines and frame type `0x02` for raw binary attachment chunks (`[16-byte raw attachmentId][bytes]`):
+  1. `manifest` (`formatVersion: 2`, includes `"attachments":{"count":C,"bytes":B}` in addition to `tables`)
+  2. `row` records in export order (`folders, tags, notes, note_attachments, note_tags, tasks, habits, habit_schedule_versions, habit_archive_periods, habit_checkins, planner_items, planner_completions, planner_exceptions, preferences`)
+  3. For each row in `note_attachments`: `att_start` JSON (`id`, `byteSize`, `sha256`), streaming `0x02` binary chunk frames re-encrypted directly inside the archive secretstream (no base64 inflation, bounded 64 KiB memory), and `att_end` (`id`, `byteSize`, `sha256`)
+  4. `end` (`rows`, `attachmentCount`, `attachmentBytes`)
+
+Schema version 3 adds `note_attachments` right after `notes`. Format v1 archives restore into schema v3 with `note_attachments` empty. **Never exported:** `device_state`, migration bookkeeping, `attachments.key.v1`, or FTS/derived structures.
 Export runs inside **one read transaction** (consistent snapshot) so manifest counts match rows.
 
 ## 5. Cryptography

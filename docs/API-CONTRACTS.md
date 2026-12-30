@@ -83,6 +83,25 @@ interface TagRepository { create(name: string): Promise<Result<Tag>>; rename(id:
 ```
 Dev B must not duplicate storage (no AsyncStorage/files for notes).
 
+<a id="c-5a"></a>
+## C-5a AttachmentService & NoteAttachmentGateway (Rich Notes & Attachments)
+```ts
+interface AttachmentService {
+  importPickedFile(input: ImportAttachmentInput): Promise<Result<ImportedAttachmentResult>>;
+  listForNote(noteId: Id): Promise<Result<NoteAttachment[]>>;
+  readImageDataUri(attachmentId: Id): Promise<Result<string>>;
+  openPdf(attachmentId: Id): Promise<Result<void>>;
+  removeFromNote(noteId: Id, attachmentId: Id, nextBody: string): Promise<Result<Note>>;
+  sweepOrphans(): Promise<Result<{ removedFiles: number }>>;
+}
+interface NoteAttachmentGateway {
+  pickImage(): Promise<Result<PickedAttachmentFile, FileGatewayError>>;
+  pickPdf(): Promise<Result<PickedAttachmentFile, FileGatewayError>>;
+  deletePickedCacheFile(cachePath: string): Promise<void>;
+}
+```
+Full contract types live in `src/core/contracts/services.ts` and `src/core/contracts/note-content.ts`.
+
 <a id="c-6"></a>
 ## C-6 PlannerService (A)
 ```ts
@@ -139,7 +158,7 @@ type BackupErrorCode =
   | 'RESTORE_ACTIVATION_FAILED' | 'RESTORE_ROLLED_BACK' | 'CANCELLED';
 
 interface BackupSummary { createdAt: EpochMs; appVersion: string; schemaVersion: number; formatVersion: number;
-  rowCounts: Record<string, number>; payloadBytes: number }
+  rowCounts: Record<string, number>; payloadBytes: number; attachmentCount?: number; attachmentBytes?: number }
 interface CreatedBackup { cachePath: string; suggestedFileName: string; sizeBytes: number; summary: BackupSummary }
 interface StagedRestore { planId: string; summary: BackupSummary; willDelete: Record<string, number> /*current rows*/;
   willRestore: Record<string, number>; storage: StorageEstimate; liveDataIsEmpty: boolean }
@@ -165,7 +184,7 @@ interface BackupService {
 ```ts
 interface FileGatewayError { code: FileError; message: string }   // safe text only
 interface DestinationHandle { displayName: string; opaqueUri: string }     // opaque to A
-type FileError = 'USER_CANCELLED' | 'PERMISSION_DENIED' | 'WRITE_FAILED' | 'READ_FAILED' | 'DESTINATION_UNAVAILABLE' | 'SIZE_MISMATCH';
+type FileError = 'USER_CANCELLED' | 'PERMISSION_DENIED' | 'WRITE_FAILED' | 'READ_FAILED' | 'DESTINATION_UNAVAILABLE' | 'SIZE_MISMATCH' | 'FILE_TOO_LARGE';
 interface BackupFileGateway {
   chooseDestination(suggestedName: string): Promise<Result<DestinationHandle, FileGatewayError>>;   // system document picker; local destination guidance shown by UI
   copyCacheFileToDestination(cachePath: string, dest: DestinationHandle): Promise<Result<{ bytesWritten: number }, FileGatewayError>>;  // verifies size; deletes partial on failure

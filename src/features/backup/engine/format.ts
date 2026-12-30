@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import { MAX_ATTACHMENT_BYTES, MAX_BACKUP_FILE_BYTES } from '@/core/contracts';
 import { CodedError } from '@/core/result';
 
-/** BACKUP_FORMAT.md, format version 1. */
-export const FORMAT_VERSION = 1;
+/** BACKUP_FORMAT.md, format versions 1 and 2. Writers write FORMAT_VERSION (2). */
+export const FORMAT_VERSION = 2;
 export const MAGIC = Uint8Array.of(0x4c, 0x53, 0x42, 0x4b);
 export const FIXED_PREFIX_BYTES = 12;
 export const CHUNK_OVERHEAD = 17;
@@ -10,7 +11,8 @@ export const DEFAULT_CHUNK = 65_536;
 export const EXTENSION = '.notelybak';
 
 export const LIMITS = {
-  fileBytes: 512 * 1024 * 1024,
+  fileBytes: MAX_BACKUP_FILE_BYTES,
+  attachmentBytes: MAX_ATTACHMENT_BYTES,
   headerBytes: 16_384,
   chunkMin: 4_096,
   chunkMax: 1_048_576,
@@ -26,26 +28,33 @@ const base64Of = (bytes: number) =>
     .regex(/^[A-Za-z0-9+/]+={0,2}$/)
     .refine((s) => s.length === 4 * Math.ceil(bytes / 3) && fromBase64(s).length === bytes);
 
-const HeaderSchema = z.strictObject({
-  app: z.literal('notely'),
-  appVersion: z.string().min(1).max(40),
-  cipher: z.strictObject({
-    alg: z.literal('xchacha20poly1305-secretstream'),
-    chunkPlainBytes: z.number().int().min(LIMITS.chunkMin).max(LIMITS.chunkMax),
-    streamHeaderB64: base64Of(24),
-  }),
-  createdAtUtcMs: z.number().int().nonnegative(),
-  formatVersion: z.literal(FORMAT_VERSION),
-  kdf: z.strictObject({
-    alg: z.literal('argon2id13'),
-    // Bounds are checked separately so an attack on them gets its own error code.
-    memlimitBytes: z.number(),
-    opslimit: z.number(),
-    saltB64: base64Of(16),
-  }),
-  payload: z.strictObject({ compression: z.literal('none'), encoding: z.literal('ndjson-utf8') }),
-  schemaVersion: z.number().int().min(1),
-});
+const HeaderSchema = z
+  .strictObject({
+    app: z.literal('notely'),
+    appVersion: z.string().min(1).max(40),
+    cipher: z.strictObject({
+      alg: z.literal('xchacha20poly1305-secretstream'),
+      chunkPlainBytes: z.number().int().min(LIMITS.chunkMin).max(LIMITS.chunkMax),
+      streamHeaderB64: base64Of(24),
+    }),
+    createdAtUtcMs: z.number().int().nonnegative(),
+    formatVersion: z.union([z.literal(1), z.literal(2)]),
+    kdf: z.strictObject({
+      alg: z.literal('argon2id13'),
+      // Bounds are checked separately so an attack on them gets its own error code.
+      memlimitBytes: z.number(),
+      opslimit: z.number(),
+      saltB64: base64Of(16),
+    }),
+    payload: z.strictObject({
+      compression: z.literal('none'),
+      encoding: z.union([z.literal('ndjson-utf8'), z.literal('ndjson-bin-v2')]),
+    }),
+    schemaVersion: z.number().int().min(1),
+  })
+  .refine((h) =>
+    h.formatVersion === 1 ? h.payload.encoding === 'ndjson-utf8' : h.payload.encoding === 'ndjson-bin-v2',
+  );
 export type Header = z.infer<typeof HeaderSchema>;
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -86,6 +95,23 @@ export const uint32 = (n: number): Uint8Array =>
 export const readUint32 = (b: Uint8Array, at = 0): number =>
   new DataView(b.buffer, b.byteOffset, b.byteLength).getUint32(at);
 
+export function uint64BE(n: number): Uint8Array {
+  const out = new Uint8Array(8);
+  const hi = Math.floor(n / 0x100000000);
+  const lo = n >>> 0;
+  const view = new DataView(out.buffer);
+  view.setUint32(0, hi, false);
+  view.setUint32(4, lo, false);
+  return out;
+}
+
+export function readUint64BE(b: Uint8Array, at = 0): number {
+  const view = new DataView(b.buffer, b.byteOffset + at, 8);
+  const hi = view.getUint32(0, false);
+  const lo = view.getUint32(4, false);
+  return hi * 0x100000000 + lo;
+}
+
 export function concat(...parts: Uint8Array[]): Uint8Array {
   const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
   let at = 0;
@@ -98,7 +124,7 @@ export function concat(...parts: Uint8Array[]): Uint8Array {
 
 export function encodePrefix(header: Header): Uint8Array {
   const json = new TextEncoder().encode(JSON.stringify(sorted(header)));
-  return concat(MAGIC, Uint8Array.of(0, FORMAT_VERSION, 0, 0), uint32(json.length), json);
+  return concat(MAGIC, Uint8Array.of(0, header.formatVersion, 0, 0), uint32(json.length), json);
 }
 
 export function readFixedPrefix(b: Uint8Array): { headerBytes: number } {

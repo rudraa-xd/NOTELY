@@ -1,3 +1,5 @@
+import { matchAttachmentTokenLine, stripAttachmentTokens, type Id } from '@/core/contracts';
+
 /** Basic Markdown (PRD FR-3): headings, lists, checkboxes, quotes, code, bold, italic, strike, links. */
 export interface Span {
   text: string;
@@ -14,7 +16,8 @@ export type Block =
   | { type: 'quote'; spans: Span[] }
   | { type: 'item'; depth: number; marker: string; checked?: boolean; line: number; spans: Span[] }
   | { type: 'code'; text: string }
-  | { type: 'rule' };
+  | { type: 'rule' }
+  | { type: 'attachment'; attachmentId: Id };
 
 const INLINE =
   /`([^`\n]+)`|\*\*(\S(?:.*?\S)?)\*\*(?!\*)|~~(\S(?:.*?\S)?)~~|\*(\S(?:.*?\S)?)\*|(?<![\w])_(\S(?:.*?\S)?)_(?![\w])|\[([^\]\n]+)\]\(([^)\s]+)\)/;
@@ -47,7 +50,14 @@ export function parseMarkdown(source: string): Block[] {
     paragraph = [];
   };
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i] ?? '';
+    const rawLine = lines[i] ?? '';
+    const attachmentId = matchAttachmentTokenLine(rawLine);
+    if (attachmentId) {
+      flush();
+      blocks.push({ type: 'attachment', attachmentId });
+      continue;
+    }
+    const line = /^\\(::notely-att\[.*)$/.exec(rawLine)?.[1] ?? rawLine;
     if (/^\s*```/.test(line)) {
       flush();
       const code: string[] = [];
@@ -126,9 +136,9 @@ export function applyFormat(
   return { text: text.slice(0, from) + joined + text.slice(sel.end), selection: { start: end, end } };
 }
 
-/** The preview line in lists: Markdown marks removed. */
+/** The preview line in lists: Markdown marks and attachment tokens removed. */
 export const plainPreview = (body: string): string =>
-  body
+  stripAttachmentTokens(body)
     .replace(/^\s*(#{1,6}|>|[-*+]|\d+[.)])\s+(\[[ xX]\]\s+)?/gm, '')
     .replace(/[*_~`]{1,3}/g, '')
     .replace(/\s+/g, ' ')

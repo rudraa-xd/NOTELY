@@ -1,6 +1,8 @@
 import { useMemo } from 'react';
 import { View } from 'react-native';
+import type { NoteAttachment } from '@/core/contracts';
 import { Checkbox, Divider, radius, space, Text, useTheme } from '@/design-system';
+import { InlineAttachmentBlock } from './attachment-blocks';
 import { parseMarkdown, type Block, type Span } from './markdown';
 
 function Spans({ spans }: { spans: Span[] }) {
@@ -21,7 +23,17 @@ function Spans({ spans }: { spans: Span[] }) {
   ));
 }
 
-function BlockView({ block, onToggle }: { block: Block; onToggle: (line: number) => void }) {
+function BlockView({
+  block,
+  onToggle,
+  attachmentMap,
+  attachmentsLoaded,
+}: {
+  block: Block;
+  onToggle: (line: number) => void;
+  attachmentMap: ReadonlyMap<string, NoteAttachment>;
+  attachmentsLoaded: boolean;
+}) {
   const { colors } = useTheme();
   switch (block.type) {
     case 'heading':
@@ -82,15 +94,42 @@ function BlockView({ block, onToggle }: { block: Block; onToggle: (line: number)
       );
     case 'rule':
       return <Divider />;
+    case 'attachment': {
+      const meta = attachmentMap.get(block.attachmentId);
+      return (
+        <InlineAttachmentBlock
+          attachmentId={block.attachmentId}
+          {...(meta ? { meta } : {})}
+          loaded={attachmentsLoaded}
+        />
+      );
+    }
   }
 }
 
-export function MarkdownView({ source, onToggle }: { source: string; onToggle: (line: number) => void }) {
+export function MarkdownView({
+  source,
+  onToggle,
+  attachments = [],
+  attachmentsLoaded = true,
+}: {
+  source: string;
+  onToggle: (line: number) => void;
+  attachments?: readonly NoteAttachment[];
+  attachmentsLoaded?: boolean;
+}) {
   const blocks = useMemo(() => parseMarkdown(source), [source]);
+  const attachmentMap = useMemo(() => new Map(attachments.map((a) => [a.id, a])), [attachments]);
   return (
     <View style={{ gap: space.s2 }}>
       {blocks.map((b, i) => (
-        <BlockView key={i} block={b} onToggle={onToggle} />
+        <BlockView
+          key={i}
+          block={b}
+          onToggle={onToggle}
+          attachmentMap={attachmentMap}
+          attachmentsLoaded={attachmentsLoaded}
+        />
       ))}
     </View>
   );

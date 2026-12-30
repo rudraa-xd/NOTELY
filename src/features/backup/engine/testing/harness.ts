@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import type { DbGateState } from '@/core/contracts';
 import { EXPORTED_TABLES } from '@/core/db/backup-registry';
 import type { SqlConnection } from '@/core/db/client';
+import type { DbKeyStore } from '@/core/db/db-gate';
 import { createFixture, value, type Fixture } from '@/core/db/testing/fixture';
 import { openMigrated } from '@/core/db/testing/node-client';
 import { createBackupService, type BackupServiceDeps } from '../backup-service';
@@ -20,6 +21,12 @@ export function createDevice(crypto: CryptoPort | null) {
   const root = fs.mkdtempSync(join(tmpdir(), 'notely-dev-'));
   const paths = restorePaths(join(root, 'app.db'), join(root, 'restore'));
   const cacheDir = join(root, 'cache');
+  let storedAttKey: string | null = null;
+  const attachmentKeys: DbKeyStore = {
+    read: async () => storedAttKey,
+    write: async (hex) => void (storedAttKey = hex),
+    remove: async () => void (storedAttKey = null),
+  };
   const openConnections = new Set<SqlConnection>();
   const open = (p: string): SqlConnection => {
     const c = openMigrated(p);
@@ -38,10 +45,14 @@ export function createDevice(crypto: CryptoPort | null) {
     const recovery = await recoverRestore({
       files: createNodeFiles(),
       paths,
-      isHealthy: async (path) => fileIsHealthy(open, path),
+      isHealthy: async (path, attDir) => fileIsHealthy(open, path, attDir, createNodeFiles()),
     });
     let conn: SqlConnection | null = open(paths.live);
-    let app: Fixture = createFixture(conn);
+    let app: Fixture = createFixture(conn, '2026-03-11', {
+      crypto,
+      attachmentsDir: paths.liveAttachments,
+      attachmentKeys,
+    });
     const service = createBackupService({
       crypto,
       files: createNodeFiles({ ...(beforeOp ? { beforeOp } : {}), ...(freeBytes ? { freeBytes } : {}) }),
@@ -51,6 +62,7 @@ export function createDevice(crypto: CryptoPort | null) {
       appVersion: '0.1.0',
       newId: app.newId,
       openDatabase: open,
+      attachmentKeys,
       live: {
         connection: () => conn,
         close: () => {
@@ -59,7 +71,11 @@ export function createDevice(crypto: CryptoPort | null) {
         },
         open: async (): Promise<DbGateState> => {
           conn = open(paths.live);
-          app = createFixture(conn);
+          app = createFixture(conn, '2026-03-11', {
+            crypto,
+            attachmentsDir: paths.liveAttachments,
+            attachmentKeys,
+          });
           return { status: 'ready' };
         },
       },
@@ -70,7 +86,7 @@ export function createDevice(crypto: CryptoPort | null) {
         ]),
       ...over,
     });
-    return { service, recovery, app: () => app, conn: () => conn as SqlConnection };
+    return { service, recovery, attachmentKeys, app: () => app, conn: () => conn as SqlConnection };
   }
   return {
     root,

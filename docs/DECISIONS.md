@@ -29,6 +29,7 @@
 | ADR-023 | Locked notes and app lock: design | Proposed (design only, nothing implemented) |
 | ADR-024 | Restore recovery keeps every copy until one is proven | Proposed (answer to the review of pull request 1) |
 | ADR-025 | Habit archive periods, schema version 2 | Proposed (answer to the review of pull request 1) |
+| ADR-026 | Rich Notes & Attachments: ordered blocks, encrypted local storage, and backup format v2 | Proposed (Milestone 1 architecture proposal, awaiting Dev B review) |
 
 <a id="adr-001"></a>
 ## ADR-001 Expo SDK 58 baseline, development builds only
@@ -169,3 +170,14 @@
 - **Decision:** the exported table `habit_archive_periods` stores each finished period (`archived_until` excluded). `archived_on` still marks an open one. A day inside any period is not scheduled, cannot be checked in and does not touch a streak, except that a day already checked in when the habit was archived keeps counting. Archiving and bringing back on the same day stores nothing.
 - **Consequences:** migration 2, backup `schemaVersion` 2 and an upcaster from 1. The backup format version stays 1. Periods that version 1 had already cleared cannot be recovered. Version 1 was never released.
 - **Alternative:** a schedule version with no weekdays. Rejected: it would hide the difference between "archived" and "not scheduled" and would need a changed CHECK on existing data.
+
+<a id="adr-026"></a>
+## ADR-026 Rich Notes & Attachments: ordered blocks, encrypted local storage, and backup format v2
+- **Status:** Proposed (Milestone 1 design; awaiting Dev B review under [COLLABORATION.md §1](COLLABORATION.md#1-roles-two-people)).
+- **Context:** Notely Notes must support Markdown text interleaved with inline images (`JPG`, `JPEG`, `PNG`, `WebP`) and `PDF` documents in exact user-authored order, stored offline and encrypted at rest, with full backup/restore support. SQLCipher does not encrypt separate files on disk, `withSelfTest` currently gates `deriveKey()` only, and backup `formatVersion = 1` restricts payloads to NDJSON lines ≤ 4 MiB with no BLOBs.
+- **Proposed Decision:**
+  - **Ordered content:** Keep `notes.body` as canonical UTF-8 Markdown with reserved standalone block tokens (`::notely-att[<uuid>]`) paired with an exported `note_attachments` table (schema version 3). UI edits ordered `NoteSegment[]` (`markdown` | `attachment`) so raw tokens are never edited in `<TextInput>`, while `NoteRepository` enforces token-to-row ownership and cleanup.
+  - **At-rest encryption:** Encrypt attachment files (`attachments/<id>.enc`) in 64 KiB chunks using `NotelySodium` (`libsodium 1.0.22` `crypto_secretstream_xchacha20poly1305`), keyed by a dedicated device-only 32-byte key in `expo-secure-store` (`attachments.key.v1`), with chunk-0 AD binding `(attachmentId, noteId, mimeType)` and plaintext SHA-256 verification. Extend `withSelfTest` to gate all `CryptoPort` operations before attachment encryption/decryption.
+  - **Media access:** Render images via memory-only decrypted `data:` URIs (no plaintext temp files). Open PDFs via a non-exported Android `ContentProvider` (`android:exported="false"`, `grantUriPermissions="true"`) streaming decrypted bytes without plaintext disk files (subject to device PDF-viewer compatibility verification).
+  - **Backup & Restore:** Introduce `formatVersion = 2` (retaining v1 restore support) streaming NDJSON rows followed by length-prefixed binary attachment frames inside the same `secretstream` archive. Extend `RestoreRecovery` and storage estimates so `app.db` and `attachments/` stage, swap, roll back, and erase atomically together.
+- **Unresolved before implementation:** Confirm PDF viewer pipe vs. seekable proxy-FD compatibility on Android, finalize per-attachment size cap and `formatVersion = 2` archive ceiling, and confirm image memory/thumbnail strategy. Full design: [RICH_NOTES_ATTACHMENTS_DESIGN.md](RICH_NOTES_ATTACHMENTS_DESIGN.md).

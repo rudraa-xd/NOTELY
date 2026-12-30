@@ -94,11 +94,26 @@ export function useNoteDraft(initialId: string | undefined, folderId: string | n
     };
   }, [flush]);
 
+  /** Synchronizes state after an out-of-band atomic update (such as attachment import/removal). */
+  const syncNote = useCallback((nextNote: Note) => {
+    clearTimeout(timer.current);
+    pending.current = null;
+    id.current = nextNote.id;
+    setNote(nextNote);
+    setDraft({ title: nextNote.title, body: nextNote.body });
+    setReady(true);
+    setError(null);
+    setUnsaved(false);
+    refreshData();
+  }, []);
+
+  const getId = useCallback(() => id.current, []);
+
   /** After a delete, nothing may write the note back. */
   const discard = useCallback(() => {
     gone.current = true;
     pending.current = null;
     clearTimeout(timer.current);
   }, []);
-  return { note, draft, ready, error, unsaved, change, flush, reload, discard };
+  return { note, draft, ready, error, unsaved, change, flush, reload, discard, syncNote, getId };
 }

@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { join } from 'node:path';
 import { code, value } from '@/core/db/testing/fixture';
 import type { CryptoPort } from '../ports';
 import { createDevice, dump, PASSPHRASE, populate } from '../testing/harness';
@@ -27,12 +28,39 @@ beforeAll(async () => {
 });
 afterEach(() => devices.splice(0).forEach((d) => d.destroy()));
 
+const MINI_PNG = Buffer.from(
+  '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c63000100000500010d0a2db40000000049454e44ae426082',
+  'hex',
+);
+const normalizeDump = (d: Record<string, unknown[]>) => ({
+  ...d,
+  note_attachments: (d.note_attachments ?? []).map((r) => ({
+    ...(r as Record<string, unknown>),
+    stream_header_b64: '<header>',
+  })),
+});
+
 async function exported() {
   const a = device();
   const app = await a.launch();
   await populate(app.app());
+  const notesList = await value(app.app().notes.list({}));
+  const firstNote = notesList[0]!;
+  const pngPath = join(a.cacheDir, 'sample.png');
+  fs.mkdirSync(a.cacheDir, { recursive: true });
+  fs.writeFileSync(pngPath, MINI_PNG);
+  const imported = await value(
+    app.app().attachments.importPickedFile({
+      noteId: firstNote.id,
+      draft: { bodyBefore: 'before', bodyAfter: 'after' },
+      sourcePath: pngPath,
+      suggestedFileName: 'sample.png',
+      declaredMimeType: 'image/png',
+    }),
+  );
+  fs.rmSync(pngPath, { force: true });
   const backup = await value(app.service.createBackup({ passphrase: PASSPHRASE }));
-  return { a, app, backup, data: dump(app.conn()) };
+  return { a, app, backup, data: dump(app.conn()), attachmentId: imported.attachment.id };
 }
 const receive = (d: ReturnType<typeof createDevice>, from: string) => {
   fs.mkdirSync(d.cacheDir, { recursive: true });
@@ -42,7 +70,8 @@ const receive = (d: ReturnType<typeof createDevice>, from: string) => {
 };
 
 test('B-02/B-13 round trip onto a new device is lossless and keeps device-only rows', async () => {
-  const { backup, data, app } = await exported();
+  const { backup, data, app, attachmentId } = await exported();
+  const origUri = await value(app.app().attachments.readImageDataUri(attachmentId));
   expect(backup.suggestedFileName).toBe('notely-backup-20260311-0900.notelybak');
   expect(Object.values(data).every((rows) => rows.length > 0)).toBe(true);
   expect(await value(app.service.verify({ cachePath: backup.cachePath, passphrase: PASSPHRASE }))).toEqual(
@@ -55,7 +84,7 @@ test('B-02/B-13 round trip onto a new device is lossless and keeps device-only r
   await value(target.app().preferences.deviceStatus.recordExport(77));
   const cachePath = receive(b, backup.cachePath);
   expect(await value(target.service.inspect({ cachePath }))).toMatchObject({
-    schemaVersion: 2,
+    schemaVersion: 3,
     untrusted: true,
   });
   const staged = await value(target.service.stageRestore({ cachePath, passphrase: PASSPHRASE }));
@@ -63,7 +92,8 @@ test('B-02/B-13 round trip onto a new device is lossless and keeps device-only r
   expect(staged.willRestore).toEqual(backup.summary.rowCounts);
   expect(dump(target.conn()).tasks).toEqual([]); // still untouched
   await value(target.service.activateRestore({ planId: staged.planId }));
-  expect(dump(target.conn())).toEqual(data);
+  expect(normalizeDump(dump(target.conn()))).toEqual(normalizeDump(data));
+  expect(await value(target.app().attachments.readImageDataUri(attachmentId))).toBe(origUri);
   const status = await value(target.app().preferences.deviceStatus.getBackupStatus());
   expect(status).toMatchObject({ lastExportAt: 77, lastVerifiedAt: null });
   expect(status.lastRestoreAt).not.toBeNull();
@@ -230,10 +260,14 @@ test('B-09/B-10 killed at any file operation, the next launch has all old or all
     b.kill();
 
     const next = await b.launch();
-    const after = dump(next.conn());
-    const isOld = JSON.stringify(after) === JSON.stringify(mine);
-    const isNew = JSON.stringify(after) === JSON.stringify(data);
+    const after = normalizeDump(dump(next.conn()));
+    const isOld = JSON.stringify(after) === JSON.stringify(normalizeDump(mine));
+    const isNew = JSON.stringify(after) === JSON.stringify(normalizeDump(data));
     expect({ killAt, consistent: isOld !== isNew }).toEqual({ killAt, consistent: true });
+    if (isNew) {
+      const atts = next.conn().all<{ id: string }>('SELECT id FROM note_attachments');
+      for (const att of atts) await value(next.app().attachments.readImageDataUri(att.id));
+    }
     outcomes.add(`${next.recovery}:${isOld ? 'old' : 'new'}`);
     for (const p of [
       b.paths.staging,

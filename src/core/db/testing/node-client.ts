@@ -38,7 +38,12 @@ export function openNodeConnection(path = ':memory:', cipherVersion: string | nu
 
 export function openMigrated(path = ':memory:'): SqlConnection {
   const conn = openNodeConnection(path);
-  applyConnectionPragmas(conn);
-  migrate(conn);
-  return conn;
+  try {
+    applyConnectionPragmas(conn);
+    migrate(conn);
+    return conn;
+  } catch (e) {
+    conn.close();
+    throw e;
+  }
 }

@@ -1,11 +1,15 @@
 import { z } from 'zod';
 import {
+  AttachmentKindSchema,
+  AttachmentMimeSchema,
   EpochMsSchema,
   IdSchema,
   isPreferenceKey,
   LocalDateSchema,
+  MAX_ATTACHMENT_BYTES,
   PREFERENCE_REGISTRY,
   PrioritySchema,
+  Sha256HexSchema,
   WeekdayMaskSchema,
 } from '@/core/contracts';
 import { EXPORTED_TABLES, isPortablePreference } from '@/core/db/backup-registry';
@@ -93,6 +97,31 @@ const V2: Record<string, z.ZodType> = {
   }),
 };
 
+/** schemaVersion 3 adds note_attachments after notes. */
+const V3: Record<string, z.ZodType> = {
+  ...V2,
+  note_attachments: z
+    .strictObject({
+      id: IdSchema,
+      note_id: IdSchema,
+      kind: AttachmentKindSchema,
+      mime_type: AttachmentMimeSchema,
+      file_name: text.min(1).max(255),
+      byte_size: z.number().int().min(1).max(MAX_ATTACHMENT_BYTES),
+      sha256: Sha256HexSchema,
+      stream_header_b64: text.length(32),
+      width: z.number().int().positive().nullable(),
+      height: z.number().int().positive().nullable(),
+      created_at: at,
+    })
+    .refine(
+      (r) =>
+        (r.kind === 'image' && r.mime_type !== 'application/pdf') ||
+        (r.kind === 'pdf' && r.mime_type === 'application/pdf'),
+    )
+    .refine((r) => (r.width === null && r.height === null) || (r.width !== null && r.height !== null)),
+};
+
 export interface SchemaDefinition {
   /** Exported tables in archive order, each with its strict row schema. */
   tables: readonly { name: string; row: z.ZodType }[];
@@ -105,15 +134,34 @@ export interface SchemaHistory {
   upcasters: Record<number, Upcaster>;
 }
 
+const TABLES_V2 = [
+  'folders',
+  'tags',
+  'notes',
+  'note_tags',
+  'tasks',
+  'habits',
+  'habit_schedule_versions',
+  'habit_archive_periods',
+  'habit_checkins',
+  'planner_items',
+  'planner_completions',
+  'planner_exceptions',
+  'preferences',
+] as const;
+
 /** Every released schemaVersion stays here for good, with an upcaster to the next one (ADR-016). */
 export const SCHEMA_HISTORY: SchemaHistory = {
   definitions: {
     1: { tables: Object.entries(V1).map(([name, row]) => ({ name, row })) },
-    2: { tables: EXPORTED_TABLES.map((t) => ({ name: t.name, row: V2[t.name] as z.ZodType })) },
+    2: { tables: TABLES_V2.map((name) => ({ name, row: V2[name] as z.ZodType })) },
+    3: { tables: EXPORTED_TABLES.map((t) => ({ name: t.name, row: V3[t.name] as z.ZodType })) },
   },
   upcasters: {
     // Version 1 kept no finished archive periods, so there is nothing to convert.
     1: (table, row) => [{ table, row }],
+    // Version 2 kept no attachments, so existing rows map 1:1.
+    2: (table, row) => [{ table, row }],
   },
 };
 

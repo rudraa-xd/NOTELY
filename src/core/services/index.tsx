@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { create } from 'zustand';
 import type {
   AppError,
+  AttachmentService,
   BackupFileGateway,
   BackupService,
   CancelToken,
@@ -11,6 +12,7 @@ import type {
   FolderRepository,
   HabitService,
   LocalDate,
+  NoteAttachmentGateway,
   NoteRepository,
   PlannerService,
   PreferenceKey,
@@ -46,6 +48,8 @@ export interface AppServices {
   tasks: TaskService;
   habits: HabitService;
   notes: NoteRepository;
+  attachments: AttachmentService;
+  noteAttachmentFiles: NoteAttachmentGateway;
   folders: FolderRepository;
   tags: TagRepository;
   planner: PlannerService;
@@ -141,6 +145,14 @@ const COPY: Record<string, string> = {
   READ_FAILED: 'The file could not be read.',
   DESTINATION_UNAVAILABLE: 'That location is no longer available.',
   SIZE_MISMATCH: 'The saved file is incomplete. Create the backup again.',
+  FILE_TOO_LARGE: 'This file is larger than 25 MB.',
+  UNSUPPORTED_FILE_TYPE: 'Choose a JPG, PNG, WebP image or a PDF document.',
+  ATTACHMENT_TOO_LARGE: 'Files must be 25 MB or smaller.',
+  ATTACHMENT_CORRUPT: 'This attachment is damaged and cannot be opened.',
+  ATTACHMENT_MISSING: 'This attachment file is missing from this device.',
+  ATTACHMENT_KEY_MISSING: 'Attachment encryption key is unavailable on this device.',
+  NO_VIEWER_APP: 'No app on this device can open PDF documents.',
+  ANDROID_VERSION_UNSUPPORTED: 'Opening encrypted PDFs securely requires Android 8.0 or later.',
 };
 
 /** Runs a write, refreshes what is on screen, and reports failures. Resolves to the value or undefined. */

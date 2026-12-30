@@ -14,7 +14,7 @@ const VECTOR = {
 };
 
 /** TESTING.md B-04: does this binding produce exactly what reference libsodium produces? */
-export async function passesKnownAnswers(c: CryptoPort): Promise<boolean> {
+export async function passesKnownAnswers(c: Omit<CryptoPort, 'ensureVerified'>): Promise<boolean> {
   const salt = Uint8Array.from({ length: 16 }, (_, i) => i);
   if (!same(await c.deriveKey(text('notely known answer'), salt, 2, 8 * 1024 * 1024), VECTOR.key))
     return false;
@@ -39,15 +39,62 @@ export async function passesKnownAnswers(c: CryptoPort): Promise<boolean> {
   );
 }
 
-/** Every backup operation starts by deriving a key, so nothing runs on a binding that fails its vectors. */
-export function withSelfTest(c: CryptoPort): CryptoPort {
-  let passed: Promise<boolean> | null = null;
+/**
+ * Fails closed across every CryptoPort primitive: `ensureVerified()` and `deriveKey()` execute the
+ * known-answer vectors once, and `randomBytes` / `streamInit*` / `streamPush` / `streamPull` refuse
+ * to run unless the self-test has passed.
+ */
+export function withSelfTest(c: Omit<CryptoPort, 'ensureVerified'>): CryptoPort {
+  let pending: Promise<boolean> | null = null;
+  let verified: boolean | null = null;
+
+  const runCheck = () => {
+    pending ??= passesKnownAnswers(c)
+      .then((ok) => {
+        verified = ok;
+        return ok;
+      })
+      .catch(() => {
+        verified = false;
+        return false;
+      });
+    return pending;
+  };
+
+  const ensureVerified = async () => {
+    if (!(await runCheck())) throw new CodedError('CRYPTO_UNAVAILABLE');
+  };
+
+  const assertReady = () => {
+    if (verified !== true) throw new CodedError('CRYPTO_UNAVAILABLE');
+  };
+
   return {
     ...c,
+    ensureVerified,
     async deriveKey(...args) {
-      passed ??= passesKnownAnswers(c).catch(() => false);
-      if (!(await passed)) throw new CodedError('CRYPTO_UNAVAILABLE');
+      await ensureVerified();
       return c.deriveKey(...args);
+    },
+    randomBytes(n) {
+      assertReady();
+      return c.randomBytes(n);
+    },
+    streamInitPush(key) {
+      assertReady();
+      return c.streamInitPush(key);
+    },
+    streamPush(state, chunk, ad, final) {
+      assertReady();
+      return c.streamPush(state, chunk, ad, final);
+    },
+    streamInitPull(key, header) {
+      assertReady();
+      return c.streamInitPull(key, header);
+    },
+    streamPull(state, ciphertext, ad) {
+      assertReady();
+      return c.streamPull(state, ciphertext, ad);
     },
   };
 }

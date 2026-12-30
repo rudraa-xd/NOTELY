@@ -155,3 +155,40 @@ JNI_FN(void, freeState)(JNIEnv *env, jclass cls, jlong handle) {
     sodium_memzero((void *) (intptr_t) handle, sizeof(stream_state));
     free((void *) (intptr_t) handle);
 }
+
+#define MAX_NATIVE_BUF (25LL * 1024LL * 1024LL)
+
+JNI_FN(jlong, allocPlainBuffer)(JNIEnv *env, jclass cls, jlong size) {
+    (void) env;
+    (void) cls;
+    if (size <= 0 || size > MAX_NATIVE_BUF) return 0;
+    void *ptr = calloc(1, (size_t) size);
+    return (jlong) (intptr_t) ptr;
+}
+
+JNI_FN(jboolean, writePlainBuffer)(JNIEnv *env, jclass cls, jlong handle, jlong cap, jint offset, jbyteArray src, jint len) {
+    (void) cls;
+    if (handle == 0 || src == NULL || offset < 0 || len < 0) return JNI_FALSE;
+    if ((jlong) offset + (jlong) len > cap) return JNI_FALSE;
+    if (len > (*env)->GetArrayLength(env, src)) return JNI_FALSE;
+    unsigned char *dst = (unsigned char *) (intptr_t) handle;
+    if (len > 0) (*env)->GetByteArrayRegion(env, src, 0, (jsize) len, (jbyte *) (dst + offset));
+    return JNI_TRUE;
+}
+
+JNI_FN(jbyteArray, readPlainBuffer)(JNIEnv *env, jclass cls, jlong handle, jlong cap, jint offset, jint len) {
+    (void) cls;
+    if (handle == 0 || offset < 0 || len < 0 || (jlong) offset + (jlong) len > cap) return NULL;
+    unsigned char *src = (unsigned char *) (intptr_t) handle;
+    return to_java(env, src + offset, (size_t) len);
+}
+
+JNI_FN(void, freePlainBuffer)(JNIEnv *env, jclass cls, jlong handle, jlong cap) {
+    (void) env;
+    (void) cls;
+    if (handle == 0) return;
+    if (cap > 0 && cap <= MAX_NATIVE_BUF) {
+        sodium_memzero((void *) (intptr_t) handle, (size_t) cap);
+    }
+    free((void *) (intptr_t) handle);
+}

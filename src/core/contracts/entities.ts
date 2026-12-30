@@ -1,4 +1,12 @@
-import type { EpochMs, Id, LocalDate, Priority, WeekdayMask } from './primitives';
+import type {
+  AttachmentKind,
+  AttachmentMime,
+  EpochMs,
+  Id,
+  LocalDate,
+  Priority,
+  WeekdayMask,
+} from './primitives';
 
 export interface Folder {
   id: Id;
@@ -16,6 +24,18 @@ export interface Note {
   createdAt: EpochMs;
   updatedAt: EpochMs;
   tagIds: Id[];
+}
+export interface NoteAttachment {
+  id: Id;
+  noteId: Id;
+  kind: AttachmentKind;
+  mimeType: AttachmentMime;
+  fileName: string;
+  byteSize: number;
+  sha256: string;
+  width: number | null;
+  height: number | null;
+  createdAt: EpochMs;
 }
 export interface Tag {
   id: Id;

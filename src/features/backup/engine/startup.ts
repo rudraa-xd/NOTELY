@@ -1,6 +1,6 @@
 import type { DbGateState } from '@/core/contracts';
 import type { SqlConnection } from '@/core/db/client';
-import type { DbGateInternal } from '@/core/db/db-gate';
+import type { DbGateInternal, DbKeyStore } from '@/core/db/db-gate';
 import type { Logger } from '@/core/logger';
 import type { EngineFiles } from './ports';
 import { clearJournal, type RestorePaths } from './restore-journal';
@@ -18,19 +18,21 @@ export interface StartupDeps {
   discardCacheFiles(): Promise<unknown>;
   cancelReminders(): Promise<unknown>;
   onReady(): Promise<unknown>;
+  attachmentKeys?: DbKeyStore;
+  onEraseExtra?: () => void;
 }
 
 /** ARCHITECTURE.md section 4: restore recovery, then the gate, then reminders. */
 export function createStartup(deps: StartupDeps) {
   const { files, paths, gate } = deps;
 
-  async function isHealthy(path: string): Promise<boolean> {
+  async function isHealthy(path: string, attachmentsDir: string): Promise<boolean> {
     try {
       if (!(await gate.loadKey())) return false;
     } catch {
       return false;
     }
-    return fileIsHealthy(deps.openWithDeviceKey, path);
+    return fileIsHealthy(deps.openWithDeviceKey, path, attachmentsDir, files);
   }
   async function open(): Promise<DbGateState> {
     const state = await gate.open();
@@ -58,8 +60,18 @@ export function createStartup(deps: StartupDeps) {
     async eraseAllData(): Promise<DbGateState> {
       if (gate.connection()) await deps.cancelReminders();
       await deps.discardCacheFiles();
+      deps.onEraseExtra?.();
       // Copies first: after a kill in between, the live database can still be opened or erased.
       for (const copy of [paths.staging, paths.rollback, paths.failed]) files.removeDatabase(copy);
+      for (const dir of [
+        paths.stagingAttachments,
+        paths.rollbackAttachments,
+        paths.failedAttachments,
+        paths.liveAttachments,
+      ]) {
+        files.removeDir(dir);
+      }
+      await deps.attachmentKeys?.remove();
       clearJournal(files, paths);
       const erased = await gate.eraseAllData({ confirmed: true });
       if (!erased.ok)

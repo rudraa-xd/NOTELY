@@ -1,6 +1,6 @@
 # DATABASE.md
 
-> Owner: A · Schema changes are authored by A and need Dev B's approval (`contract/` PR) · Schema version: **1** · Updated: 2026-12-16 · Types: [SCHEMA.md](SCHEMA.md)
+> Owner: A · Schema changes are authored by A and need Dev B's approval (`contract/` PR) · Schema version: **3** · Updated: 2026-12-31 · Types: [SCHEMA.md](SCHEMA.md)
 
 ## 1. Engine and conventions
 SQLite via `expo-sqlite`, SQLCipher-encrypted ([ADR-010](DECISIONS.md#adr-010)), Drizzle schema in `src/core/db/schema/`. Per connection: `PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL` (finalized in S-2). Primary keys are `TEXT` `Id`. Instants `INTEGER` epoch ms UTC (`*_at`). Calendar days `TEXT` `YYYY-MM-DD` (`*_date`, `*_on`). Booleans `INTEGER` 0/1. Table and column names use `snake_case`; TypeScript entity properties use camelCase and repositories map between them ([SCHEMA.md §2](SCHEMA.md#2-entities-and-table-mapping)). All text is UTF-8. No BLOB columns in v1.
@@ -9,7 +9,8 @@ SQLite via `expo-sqlite`, SQLCipher-encrypted ([ADR-010](DECISIONS.md#adr-010)),
 | Table | Class | Purpose |
 |---|---|---|
 | `folders` | exported | flat note folders |
-| `notes` | exported | Markdown notes |
+| `notes` | exported | Markdown notes (`body` may contain validated standalone `::notely-att[<uuid>]` lines) |
+| `note_attachments` | exported | encrypted note image/PDF attachment metadata |
 | `tags` | exported | tag names |
 | `note_tags` | exported | note↔tag join |
 | `tasks` | exported | one-off tasks |
@@ -23,14 +24,18 @@ SQLite via `expo-sqlite`, SQLCipher-encrypted ([ADR-010](DECISIONS.md#adr-010)),
 | `preferences` | exported | portable preferences (registry-controlled keys) |
 | `device_state` | device-only | device status: backup status, first run, notification and lock state |
 Not tables of the app model: Drizzle's migration bookkeeping table (device-only, never exported).
-Export order = dependency order: `folders, tags, notes, note_tags, tasks, habits, habit_schedule_versions, habit_archive_periods, habit_checkins, planner_items, planner_completions, planner_exceptions, preferences`.
+Export order = dependency order: `folders, tags, notes, note_attachments, note_tags, tasks, habits, habit_schedule_versions, habit_archive_periods, habit_checkins, planner_items, planner_completions, planner_exceptions, preferences`.
 
 ## 3. Tables
 ### folders
 `id` PK · `name` TEXT NOT NULL CHECK length 1..80 · `created_at` · `updated_at`. UNIQUE(`name` COLLATE NOCASE).
 ### notes
-`id` PK · `folder_id` TEXT NULL → folders(id) **ON DELETE SET NULL** · `title` TEXT NOT NULL DEFAULT '' (≤200) · `body` TEXT NOT NULL DEFAULT '' (Markdown, ≤200,000 chars, enforced in service) · `is_pinned` INTEGER NOT NULL DEFAULT 0 CHECK IN (0,1) · `archived_at` INTEGER NULL · `created_at` · `updated_at`.
+`id` PK · `folder_id` TEXT NULL → folders(id) **ON DELETE SET NULL** · `title` TEXT NOT NULL DEFAULT '' (≤200) · `body` TEXT NOT NULL DEFAULT '' (Markdown with standalone `::notely-att[<uuid>]` markers, ≤200,000 chars, enforced in service) · `is_pinned` INTEGER NOT NULL DEFAULT 0 CHECK IN (0,1) · `archived_at` INTEGER NULL · `created_at` · `updated_at`.
 Indexes: `idx_notes_list (archived_at, is_pinned DESC, updated_at DESC)`, `idx_notes_folder (folder_id, archived_at, updated_at DESC)`.
+### note_attachments (schema version 3)
+`id` PK · `note_id` TEXT NOT NULL → notes(id) **ON DELETE CASCADE** · `kind` TEXT NOT NULL CHECK IN ('image','pdf') · `mime_type` TEXT NOT NULL CHECK IN ('image/jpeg','image/png','image/webp','application/pdf') · `file_name` TEXT NOT NULL · `byte_size` INTEGER NOT NULL CHECK (> 0 AND ≤ 26214400) · `sha256` TEXT NOT NULL · `stream_header_b64` TEXT NOT NULL · `width` INTEGER NULL · `height` INTEGER NULL · `created_at` INTEGER NOT NULL.
+Index: `idx_note_attachments_note (note_id, created_at ASC, id ASC)`.
+Encrypted bytes are stored off-DB in app-private `attachments/<id>.enc` (libsodium `secretstream` under `attachments.key.v1`).
 ### tags / note_tags
 `tags`: `id` PK · `name` TEXT NOT NULL (1..40) UNIQUE COLLATE NOCASE · `created_at`.
 `note_tags`: `note_id` → notes **CASCADE** · `tag_id` → tags **CASCADE** · PK(`note_id`,`tag_id`) · index `idx_note_tags_tag (tag_id)`.
@@ -61,7 +66,7 @@ Both: `item_id` → planner_items **CASCADE** · `local_date` TEXT NOT NULL · P
 | Action | Effect |
 |---|---|
 | Delete folder | notes keep, `folder_id` → NULL |
-| Delete note | removes note and its `note_tags` (confirmation in UI) |
+| Delete note | removes note, its `note_tags`, its `note_attachments` rows (CASCADE), and encrypted `attachments/<id>.enc` files (confirmation in UI) |
 | Delete tag | removes `note_tags` rows only |
 | Archive note | sets `archived_at`; reversible |
 | Delete task | hard delete; its completion disappears from statistics (UI warns) |
@@ -71,10 +76,10 @@ Both: `item_id` → planner_items **CASCADE** · `local_date` TEXT NOT NULL · P
 | End recurring planner item (default) | sets `end_date`; history kept |
 | Delete planner item | cascades completions and exceptions (UI warns) |
 | Week rollover | **no data changes ever** |
-| Erase all data | explicit destructive flow: close DB, delete DB file and DB key, re-run startup |
+| Erase all data | explicit destructive flow: close DB, delete DB file, DB key, `attachments/` files, `attachments.key.v1`, and restore directories, then re-run startup |
 
 ## 5. Migrations
-Drizzle-generated SQL migrations in `src/core/db/migrations/`, applied at startup in order inside a transaction. `schemaVersion` = number of the latest applied migration (1 = initial schema, 2 = `habit_archive_periods`), kept in SQLite's `PRAGMA user_version`; there is no bookkeeping table. Rules: forward-only; never edit an applied migration; migrations are deterministic and offline; every migration PR must (1) update this file and SCHEMA.md, (2) update the backup registry, (3) add an **upcaster** and fixture if an exported table changes ([ADR-016](DECISIONS.md#adr-016)), (4) pass the migration test from the previous fixture. "Migration-free handoff" means: no released data exists, so v1 is the baseline and no legacy migration is written now; the framework and tests still exist.
+Drizzle-generated SQL migrations in `src/core/db/migrations/`, applied at startup in order inside a transaction. `schemaVersion` = number of the latest applied migration (1 = initial schema, 2 = `habit_archive_periods`, 3 = `note_attachments`), kept in SQLite's `PRAGMA user_version`; there is no bookkeeping table. Rules: forward-only; never edit an applied migration; migrations are deterministic and offline; every migration PR must (1) update this file and SCHEMA.md, (2) update the backup registry, (3) add an **upcaster** and fixture if an exported table changes ([ADR-016](DECISIONS.md#adr-016)), (4) pass the migration test from the previous fixture.
 
 ## 6. Integrity checks
 After restore activation and on demand in Settings → Data: `PRAGMA integrity_check`, `PRAGMA foreign_key_check`, schema version equals app's.

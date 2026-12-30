@@ -6,6 +6,12 @@ export type LocalDate = string;
 export type WeekdayMask = number;
 export type Priority = 0 | 1 | 2;
 export type WeekStart = 'mon' | 'sun' | 'sat';
+export type AttachmentKind = 'image' | 'pdf';
+export type AttachmentMime = 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
+
+export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+export const MAX_ATTACHMENTS_PER_NOTE = 50;
+export const MAX_BACKUP_FILE_BYTES = 512 * 1024 * 1024;
 
 function isCalendarDate(s: string): boolean {
   const [y, m, d] = s.split('-').map(Number) as [number, number, number];
@@ -15,9 +21,8 @@ function isCalendarDate(s: string): boolean {
   return d <= (days[m - 1] ?? 0);
 }
 
-export const IdSchema = z
-  .string()
-  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+export const IdSchema = z.string().regex(UUID_PATTERN);
 export const EpochMsSchema = z.number().int().nonnegative();
 export const LocalDateSchema = z
   .string()
@@ -25,6 +30,9 @@ export const LocalDateSchema = z
   .refine(isCalendarDate);
 export const WeekdayMaskSchema = z.number().int().min(1).max(127);
 export const PrioritySchema = z.union([z.literal(0), z.literal(1), z.literal(2)]);
+export const AttachmentKindSchema = z.enum(['image', 'pdf']);
+export const AttachmentMimeSchema = z.enum(['image/jpeg', 'image/png', 'image/webp', 'application/pdf']);
+export const Sha256HexSchema = z.string().regex(/^[0-9a-f]{64}$/);
 export const DateRangeSchema = z
   .object({ from: LocalDateSchema, to: LocalDateSchema })
   .refine((r) => r.from <= r.to);
