@@ -3,6 +3,7 @@ import { File, FileMode } from 'expo-file-system';
 import type { DbFiles, DbKeyStore } from './db-gate';
 
 const KEY_ALIAS = 'db.key.v1';
+const ATTACHMENT_KEY_ALIAS = 'attachments.key.v1';
 
 export const toUri = (path: string): string =>
   path.startsWith('file://') ? path : `file://${path.split('/').map(encodeURIComponent).join('/')}`;
@@ -33,4 +34,10 @@ export const expoKeyStore: DbKeyStore = {
   read: () => SecureStore.getItemAsync(KEY_ALIAS),
   write: (hex) => SecureStore.setItemAsync(KEY_ALIAS, hex),
   remove: () => SecureStore.deleteItemAsync(KEY_ALIAS),
+};
+
+export const expoAttachmentKeyStore: DbKeyStore = {
+  read: () => SecureStore.getItemAsync(ATTACHMENT_KEY_ALIAS),
+  write: (hex) => SecureStore.setItemAsync(ATTACHMENT_KEY_ALIAS, hex),
+  remove: () => SecureStore.deleteItemAsync(ATTACHMENT_KEY_ALIAS),
 };

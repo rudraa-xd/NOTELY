@@ -42,6 +42,7 @@ export const describePhase = (phase: string) => PHASES[phase] ?? 'Working…';
 
 export const COUNTED: { table: string; one: string; many: string }[] = [
   { table: 'notes', one: 'note', many: 'notes' },
+  { table: 'note_attachments', one: 'attachment', many: 'attachments' },
   { table: 'folders', one: 'folder', many: 'folders' },
   { table: 'tags', one: 'tag', many: 'tags' },
   { table: 'tasks', one: 'task', many: 'tasks' },

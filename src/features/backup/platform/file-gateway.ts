@@ -11,6 +11,7 @@ const MESSAGES: Record<FileError, string> = {
   READ_FAILED: 'The file could not be read.',
   DESTINATION_UNAVAILABLE: 'That location is no longer available.',
   SIZE_MISMATCH: 'The saved file is incomplete.',
+  FILE_TOO_LARGE: 'This file is larger than 25 MB.',
 };
 const fail = (code: FileError): { ok: false; error: FileGatewayError } => ({
   ok: false,

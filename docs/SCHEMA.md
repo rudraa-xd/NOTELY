@@ -1,6 +1,6 @@
 # SCHEMA.md — Canonical data model and contracts
 
-> Owner: A (types mirrored in `src/core/contracts/` by A in the IO capacity) · Schema version **1** · Backup format version **1** · Updated: 2026-12-16. Table DDL details: [DATABASE.md](DATABASE.md). If this file and DATABASE.md disagree, fix both in one PR.
+> Owner: A (types mirrored in `src/core/contracts/` by A in the IO capacity) · Schema version **3** · Backup format version **2** · Updated: 2026-12-31. Table DDL details: [DATABASE.md](DATABASE.md). If this file and DATABASE.md disagree, fix both in one PR.
 
 ## 1. Primitive types
 ```ts
@@ -15,11 +15,12 @@ Zod schemas (`IdSchema`, `LocalDateSchema` with calendar validity check, `Weekda
 ## 2. Entities and table mapping
 | Entity | Table | | Entity | Table |
 |---|---|---|---|---|
-| `Folder` | `folders` | | `HabitCheckin` | `habit_checkins` |
-| `Note` | `notes` (+ `note_tags` for `tagIds`) | | `PlannerItem` | `planner_items` |
+| `Folder` | `folders` | | `HabitScheduleVersion` | `habit_schedule_versions` |
+| `Note` | `notes` (+ `note_tags` for `tagIds`) | | `HabitCheckin` | `habit_checkins` |
+| `NoteAttachment` | `note_attachments` | | `PlannerItem` | `planner_items` |
 | `Tag` | `tags` | | `PlannerCompletion` | `planner_completions` |
 | `Task` | `tasks` | | `PlannerException` | `planner_exceptions` |
-| `Habit` | `habits` | | `HabitScheduleVersion` | `habit_schedule_versions` |
+| `Habit` | `habits` | | | |
 `habit_archive_periods` has no entity of its own: services read it to decide whether a day is archived.
 Preferences: `preferences` (portable) and `device_state` (device-only), see §3.
 
@@ -28,6 +29,11 @@ Preferences: `preferences` (portable) and `device_state` (device-only), see §3.
 interface Folder { id: Id; name: string; createdAt: EpochMs; updatedAt: EpochMs }
 interface Note { id: Id; folderId: Id | null; title: string; body: string; isPinned: boolean;
                  archivedAt: EpochMs | null; createdAt: EpochMs; updatedAt: EpochMs; tagIds: Id[] }
+type AttachmentKind = 'image' | 'pdf';
+type AttachmentMime = 'image/jpeg' | 'image/png' | 'image/webp' | 'application/pdf';
+interface NoteAttachment { id: Id; noteId: Id; kind: AttachmentKind; mimeType: AttachmentMime;
+                           fileName: string; byteSize: number; sha256: string;
+                           width: number | null; height: number | null; createdAt: EpochMs }
 interface Tag { id: Id; name: string; createdAt: EpochMs }
 interface Task { id: Id; title: string; details: string | null; priority: Priority; dueDate: LocalDate | null;
                  completedAt: EpochMs | null; completedDate: LocalDate | null; createdAt: EpochMs; updatedAt: EpochMs }
@@ -73,7 +79,7 @@ Single definitions; none of these values is stored.
 - **Task "Today" list (product decision PD-1, [PRD.md §8](PRD.md#8-product-decisions)):** `dueToday` = tasks with `dueDate = today` (open or completed); `overdue` = tasks with `dueDate < today` that are **not completed**. **Undated tasks do not appear automatically.** No new column or table supports this in the MVP.
 
 ## 5. Backup payload mapping
-Every exported table above maps 1:1 to row records in the archive using DB column names (snake_case) and the same value types ([BACKUP_FORMAT.md §4](BACKUP_FORMAT.md#4-payload-records)). `Note.tagIds` is not serialized; `note_tags` rows are.
+Every exported table above maps 1:1 to row records in the archive using DB column names (snake_case) and the same value types ([BACKUP_FORMAT.md §4](BACKUP_FORMAT.md#4-payload-records)). `Note.tagIds` is not serialized; `note_tags` rows are. `note_attachments.stream_header_b64` is re-created from a fresh per-file secretstream header when attachments are re-encrypted during restore on the destination device.
 
 ## 6. Error codes (shared `AppErrorCode`, owner IO)
-`VALIDATION_FAILED · NOT_FOUND · CONFLICT · CONSTRAINT_VIOLATION · DB_UNAVAILABLE · DB_ENCRYPTION_UNAVAILABLE · DB_KEY_MISSING · DB_PLAINTEXT_REFUSED · MIGRATION_FAILED · CANCELLED` plus backup codes in [API-CONTRACTS.md §C-9](API-CONTRACTS.md#c-9).
+`VALIDATION_FAILED · NOT_FOUND · CONFLICT · CONSTRAINT_VIOLATION · DB_UNAVAILABLE · DB_ENCRYPTION_UNAVAILABLE · DB_KEY_MISSING · DB_PLAINTEXT_REFUSED · MIGRATION_FAILED · CANCELLED · UNSUPPORTED_FILE_TYPE · ATTACHMENT_TOO_LARGE · ATTACHMENT_CORRUPT · ATTACHMENT_MISSING · ATTACHMENT_KEY_MISSING · NO_VIEWER_APP · ANDROID_VERSION_UNSUPPORTED` plus backup codes in [API-CONTRACTS.md §C-9](API-CONTRACTS.md#c-9).

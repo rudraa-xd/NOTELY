@@ -3,27 +3,40 @@ import type { EngineFiles } from './ports';
 
 export interface RestorePaths {
   live: string;
+  liveAttachments: string;
   restoreDir: string;
   stagingDir: string;
   staging: string;
+  stagingAttachments: string;
   rollbackDir: string;
   rollback: string;
+  rollbackAttachments: string;
   /** A live copy that failed its check, kept until the copy that replaced it is confirmed. */
   failedDir: string;
   failed: string;
+  failedAttachments: string;
   journal: string;
 }
-export const restorePaths = (live: string, restoreDir: string): RestorePaths => ({
-  live,
-  restoreDir,
-  stagingDir: `${restoreDir}/staging`,
-  staging: `${restoreDir}/staging/app.db`,
-  rollbackDir: `${restoreDir}/rollback`,
-  rollback: `${restoreDir}/rollback/app.db`,
-  failedDir: `${restoreDir}/failed`,
-  failed: `${restoreDir}/failed/app.db`,
-  journal: `${restoreDir}/journal.json`,
-});
+
+export function restorePaths(live: string, restoreDir: string, liveAttachments?: string): RestorePaths {
+  const cut = Math.max(live.lastIndexOf('/'), live.lastIndexOf('\\'));
+  const liveDir = cut >= 0 ? live.slice(0, cut) : '.';
+  return {
+    live,
+    liveAttachments: liveAttachments ?? `${liveDir}/attachments`,
+    restoreDir,
+    stagingDir: `${restoreDir}/staging`,
+    staging: `${restoreDir}/staging/app.db`,
+    stagingAttachments: `${restoreDir}/staging/attachments`,
+    rollbackDir: `${restoreDir}/rollback`,
+    rollback: `${restoreDir}/rollback/app.db`,
+    rollbackAttachments: `${restoreDir}/rollback/attachments`,
+    failedDir: `${restoreDir}/failed`,
+    failed: `${restoreDir}/failed/app.db`,
+    failedAttachments: `${restoreDir}/failed/attachments`,
+    journal: `${restoreDir}/journal.json`,
+  };
+}
 
 const JournalSchema = z.strictObject({
   v: z.literal(1),

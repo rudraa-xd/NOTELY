@@ -19,9 +19,16 @@ test.each<[string, (c: CryptoPort) => Partial<CryptoPort>]>([
     'no authentication',
     (c) => ({ streamPull: (s, x, ad) => c.streamPull(s, x, ad) ?? { chunk: x, tag: 'message' } }),
   ],
-])('a binding with %s is refused before any key is derived', async (_name, broken) => {
+])('a binding with %s is refused before any crypto operation runs', async (_name, broken) => {
   const c = withSelfTest({ ...real, ...broken(real) });
+  // Synchronous stream/random primitives must refuse to run before verification succeeds.
+  expect(() => c.randomBytes(16)).toThrow('CRYPTO_UNAVAILABLE');
+  expect(() => c.streamInitPush(new Uint8Array(32))).toThrow('CRYPTO_UNAVAILABLE');
+  await expect(c.ensureVerified()).rejects.toMatchObject({ code: 'CRYPTO_UNAVAILABLE' });
   await expect(
     deriveKey(c, 'x'.repeat(12), new Uint8Array(16), { opslimit: 2, memlimitBytes: 8192 }),
   ).rejects.toMatchObject({ code: 'CRYPTO_UNAVAILABLE' });
+  expect(() => c.randomBytes(16)).toThrow('CRYPTO_UNAVAILABLE');
+  expect(() => c.streamInitPush(new Uint8Array(32))).toThrow('CRYPTO_UNAVAILABLE');
+  expect(() => c.streamInitPull(new Uint8Array(32), new Uint8Array(24))).toThrow('CRYPTO_UNAVAILABLE');
 });

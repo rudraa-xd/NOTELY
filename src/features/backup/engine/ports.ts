@@ -1,5 +1,7 @@
 /** ADR-003: the only way the engine reaches cryptography. Implemented over an approved library only. */
 export interface CryptoPort {
+  /** Runs and caches the known-answer self-test; rejects with CRYPTO_UNAVAILABLE if broken. */
+  ensureVerified(): Promise<void>;
   randomBytes(n: number): Uint8Array;
   /** Argon2id (argon2id13), 32-byte output. Throws when memory or time limits cannot be met. */
   deriveKey(
@@ -36,7 +38,9 @@ export interface EngineFiles {
   openRead(path: string): ByteReader;
   create(path: string): ByteWriter;
   move(from: string, to: string): void;
+  moveDir(from: string, to: string): void;
   remove(path: string): void;
+  removeDir(dir: string): void;
   /** Removes the database and its -wal/-shm/-journal companions. */
   removeDatabase(path: string): void;
   list(dir: string): string[];

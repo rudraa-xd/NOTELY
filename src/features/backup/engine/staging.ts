@@ -2,6 +2,7 @@ import type { SqlConnection, SqlRow, SqlValue } from '@/core/db/client';
 import { EXPORTED_TABLES } from '@/core/db/backup-registry';
 import { migrate, readSchemaVersion, SCHEMA_VERSION } from '@/core/db/migrate';
 import { CodedError } from '@/core/result';
+import type { EngineFiles } from './ports';
 
 const BATCH = 500;
 
@@ -19,12 +20,32 @@ export function databaseIsSound(conn: SqlConnection): boolean {
   );
 }
 
+/** Every `note_attachments` row must have its encrypted file present in `attachmentsDir`. */
+export function attachmentsIntact(
+  conn: SqlConnection,
+  attachmentsDir: string,
+  files: Pick<EngineFiles, 'exists'>,
+): boolean {
+  const rows = conn.all<{ id: string }>('SELECT id FROM note_attachments');
+  for (const r of rows) {
+    if (!files.exists(`${attachmentsDir}/${r.id}.enc`)) return false;
+  }
+  return true;
+}
+
 /** Full check of a database that is not in use. Anything that stops it from opening counts as unhealthy. */
-export function fileIsHealthy(open: (path: string) => SqlConnection, path: string): boolean {
+export function fileIsHealthy(
+  open: (path: string) => SqlConnection,
+  path: string,
+  attachmentsDir?: string,
+  files?: Pick<EngineFiles, 'exists'>,
+): boolean {
   try {
     const conn = open(path);
     try {
-      const sound = databaseIsSound(conn);
+      const sound =
+        databaseIsSound(conn) &&
+        (!attachmentsDir || !files || attachmentsIntact(conn, attachmentsDir, files));
       conn.get('PRAGMA wal_checkpoint(TRUNCATE)');
       return sound;
     } finally {

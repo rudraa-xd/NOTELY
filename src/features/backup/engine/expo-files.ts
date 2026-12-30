@@ -19,7 +19,19 @@ export const expoEngineFiles: EngineFiles = {
     return { write: (b) => h.writeBytes(b), close: () => h.close() };
   },
   move: (from, to) => file(from).moveSync(file(to), { overwrite: true }),
+  moveDir: (from, to) => {
+    const src = new Directory(toUri(from));
+    const dst = new Directory(toUri(to));
+    if (dst.exists) dst.delete();
+    if (!src.exists) return;
+    dst.parentDirectory.create({ intermediates: true, idempotent: true });
+    src.moveSync(dst, { overwrite: true });
+  },
   remove: removeFile,
+  removeDir: (d) => {
+    const dir = new Directory(toUri(d));
+    if (dir.exists) dir.delete();
+  },
   removeDatabase: removeDatabaseFiles,
   list: (d) => {
     const dir = new Directory(toUri(d));

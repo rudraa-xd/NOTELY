@@ -64,7 +64,7 @@ describe('migrations', () => {
     conn.exec(`INSERT INTO habits VALUES ('0190a0a0-0000-7000-8000-000000000001', 'Read', NULL, '2026-03-02', '2026-03-05', 1, 1);
       INSERT INTO habit_schedule_versions VALUES ('0190a0a0-0000-7000-8000-000000000001', '2026-03-02', 127)`);
     migrate(conn);
-    expect(readSchemaVersion(conn)).toBe(2);
+    expect(readSchemaVersion(conn)).toBe(3);
     const f = createFixture(conn, '2026-03-09');
     const [h] = await value(f.habits.listForDate('2026-03-09', { includeArchived: true }));
     expect(h).toMatchObject({ archived: true, habit: { archivedOn: '2026-03-05' } });
@@ -187,6 +187,7 @@ test('B-29 services speak camelCase and SQL speaks snake_case', async () => {
       f.planner.create({ kind: 'task', title: 'p', recurrence: { type: 'none', oneOffDate: '2026-03-11' } }),
     ),
   ];
-  for (const e of entities) for (const k of Object.keys(e)) expect(k).toMatch(/^[a-z][a-zA-Z]*$/);
-  for (const t of BACKUP_TABLE_REGISTRY) for (const c of t.columns) expect(c).toMatch(/^[a-z]+(_[a-z]+)*$/);
+  for (const e of entities) for (const k of Object.keys(e)) expect(k).toMatch(/^[a-z][a-zA-Z0-9]*$/);
+  for (const t of BACKUP_TABLE_REGISTRY)
+    for (const c of t.columns) expect(c).toMatch(/^[a-z][a-z0-9]*(_[a-z0-9]+)*$/);
 });

@@ -1,8 +1,8 @@
 import type { EngineFiles } from './ports';
 import { clearJournal, readJournal, type Journal, type RestorePaths } from './restore-journal';
 
-/** Opens a database file with the device key, checks it fully, and closes it. Never throws. */
-export type HealthCheck = (path: string) => Promise<boolean>;
+/** Opens a database file with the device key and checks DB + attachments integrity. Never throws. */
+export type HealthCheck = (path: string, attachmentsDir: string) => Promise<boolean>;
 
 export interface RestoreRecoveryDeps {
   files: EngineFiles;
@@ -13,7 +13,7 @@ export interface RestoreRecoveryDeps {
 /** `blocked`: no copy could be opened. Every file is still in place, so a later launch can try again. */
 export type RecoveryOutcome = 'none' | 'discarded-staging' | 'rolled-back' | 'confirmed' | 'blocked';
 
-/** Moves the live database out of the way without deleting it. Safe to repeat after a kill. */
+/** Moves the live database and attachments out of the way without deleting them. Safe to repeat after a kill. */
 function setLiveAside(files: EngineFiles, p: RestorePaths): void {
   if (files.exists(p.live)) {
     files.ensureDir(p.failedDir);
@@ -24,21 +24,39 @@ function setLiveAside(files: EngineFiles, p: RestorePaths): void {
   for (const suffix of ['-wal', '-journal'])
     if (files.exists(p.live + suffix)) files.move(p.live + suffix, p.failed + suffix);
   files.removeDatabase(p.live);
+  if (files.exists(p.liveAttachments)) {
+    files.ensureDir(p.failedDir);
+    files.moveDir(p.liveAttachments, p.failedAttachments);
+  } else {
+    files.removeDir(p.failedAttachments);
+  }
 }
 
 /**
- * Puts the old data back, but only after proving that it opens. The replaced live copy is deleted
- * once the old data has passed the same check in its final place. False: nothing usable was found.
+ * Puts the old data (DB + attachments) back, but only after proving that it opens. The replaced
+ * live copy is deleted once the old data has passed the same check in its final place.
  */
 export async function promoteRollback({ files, paths: p, isHealthy }: RestoreRecoveryDeps): Promise<boolean> {
-  if (!(await isHealthy(p.rollback))) return false;
+  // Crash between moving `live -> rollback` and `liveAttachments -> rollbackAttachments` leaves the
+  // old attachments still sitting in `liveAttachments`; finish moving them before checking health.
+  if (!files.exists(p.rollbackAttachments) && !files.exists(p.live) && files.exists(p.liveAttachments)) {
+    files.ensureDir(p.rollbackDir);
+    files.moveDir(p.liveAttachments, p.rollbackAttachments);
+  }
+  if (!(await isHealthy(p.rollback, p.rollbackAttachments))) return false;
   const wal = `${p.rollback}-wal`;
   if (files.exists(wal) && files.size(wal) > 0) return false;
   setLiveAside(files, p);
   files.move(p.rollback, p.live);
   files.removeDatabase(p.rollback);
-  if (!(await isHealthy(p.live))) return false;
+  if (files.exists(p.rollbackAttachments)) {
+    files.moveDir(p.rollbackAttachments, p.liveAttachments);
+  } else {
+    files.removeDir(p.liveAttachments);
+  }
+  if (!(await isHealthy(p.live, p.liveAttachments))) return false;
   files.removeDatabase(p.failed);
+  files.removeDir(p.failedAttachments);
   return true;
 }
 
@@ -58,12 +76,15 @@ export async function recoverRestore(deps: RestoreRecoveryDeps): Promise<Recover
   const state = readJournal(files, p)?.state ?? 'NONE';
   const finish = (outcome: RecoveryOutcome): RecoveryOutcome => {
     files.removeDatabase(p.rollback);
+    files.removeDir(p.rollbackAttachments);
     files.removeDatabase(p.failed);
+    files.removeDir(p.failedAttachments);
     files.removeDatabase(p.staging);
+    files.removeDir(p.stagingAttachments);
     clearJournal(files, p);
     return outcome;
   };
-  const liveIsHealthy = async () => files.exists(p.live) && (await isHealthy(p.live));
+  const liveIsHealthy = async () => files.exists(p.live) && (await isHealthy(p.live, p.liveAttachments));
 
   if (!files.exists(p.rollback)) {
     // No swap was under way, so the live file is the only copy and DbGate judges it.

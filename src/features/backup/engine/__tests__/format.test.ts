@@ -83,7 +83,9 @@ async function read(bytes: Uint8Array, history: SchemaHistory = SCHEMA_HISTORY, 
         key: KEY,
         crypto,
         history,
-        onRow: (t, r) => rows.push([t, r]),
+        onRow: (t, r) => {
+          rows.push([t, r]);
+        },
       });
       return { code: 'OK', rows, summary };
     } finally {
@@ -166,7 +168,7 @@ test('B-08 hostile headers are refused before any key derivation', async () => {
     b.set(v, at);
     return b;
   };
-  expect((await read(patch(4, 0, 2))).code).toBe('UNSUPPORTED_FORMAT_VERSION');
+  expect((await read(patch(4, 0, 3))).code).toBe('UNSUPPORTED_FORMAT_VERSION');
   expect((await read(patch(6, 1))).code).toBe('NOT_A_BACKUP');
   expect((await read(patch(8, 255, 255, 255, 255))).code).toBe('NOT_A_BACKUP');
   expect((await read(new TextEncoder().encode('SQLite format 3 and more'))).code).toBe('NOT_A_BACKUP');

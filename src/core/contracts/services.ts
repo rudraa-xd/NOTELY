@@ -1,4 +1,14 @@
-import type { Folder, Habit, Note, PlannerItem, PlannerKind, PlannerRecurrence, Tag, Task } from './entities';
+import type {
+  Folder,
+  Habit,
+  Note,
+  NoteAttachment,
+  PlannerItem,
+  PlannerKind,
+  PlannerRecurrence,
+  Tag,
+  Task,
+} from './entities';
 import type { PreferenceKey, PreferenceValue } from './preferences';
 import type { EpochMs, Id, LocalDate, Priority, WeekdayMask, WeekStart } from './primitives';
 import type { CancelToken, Progress, Result, Unsubscribe } from './result';
@@ -107,6 +117,47 @@ export interface TagRepository {
   list(): Promise<Result<Tag[]>>;
 }
 
+// C-5a Rich Notes & Attachments
+export interface ImportAttachmentInput {
+  noteId: Id | null;
+  draft?: {
+    title?: string;
+    bodyBefore: string;
+    bodyAfter: string;
+    folderId?: Id | null;
+    tagIds?: Id[];
+  };
+  sourcePath: string;
+  suggestedFileName: string;
+  declaredMimeType?: string | null;
+  onProgress?: (p: Progress) => void;
+  cancel?: CancelToken;
+}
+export interface ImportedAttachmentResult {
+  note: Note;
+  attachment: NoteAttachment;
+  token: string;
+}
+export interface AttachmentService {
+  importPickedFile(input: ImportAttachmentInput): Promise<Result<ImportedAttachmentResult>>;
+  listForNote(noteId: Id): Promise<Result<NoteAttachment[]>>;
+  readImageDataUri(attachmentId: Id): Promise<Result<string>>;
+  openPdf(attachmentId: Id): Promise<Result<void>>;
+  removeFromNote(noteId: Id, attachmentId: Id, nextBody: string): Promise<Result<Note>>;
+  sweepOrphans(): Promise<Result<{ removedFiles: number }>>;
+}
+export interface PickedAttachmentFile {
+  cachePath: string;
+  displayName: string;
+  mimeType: string | null;
+  byteSize: number;
+}
+export interface NoteAttachmentGateway {
+  pickImage(): Promise<Result<PickedAttachmentFile, FileGatewayError>>;
+  pickPdf(): Promise<Result<PickedAttachmentFile, FileGatewayError>>;
+  deletePickedCacheFile(cachePath: string): Promise<void>;
+}
+
 // C-6
 export interface PlannerItemInput {
   kind: PlannerKind;
@@ -179,6 +230,8 @@ export interface BackupSummary {
   formatVersion: number;
   rowCounts: Record<string, number>;
   payloadBytes: number;
+  attachmentCount?: number;
+  attachmentBytes?: number;
 }
 export interface CreatedBackup {
   cachePath: string;
@@ -241,7 +294,8 @@ export type FileError =
   | 'WRITE_FAILED'
   | 'READ_FAILED'
   | 'DESTINATION_UNAVAILABLE'
-  | 'SIZE_MISMATCH';
+  | 'SIZE_MISMATCH'
+  | 'FILE_TOO_LARGE';
 export interface FileGatewayError {
   code: FileError;
   message: string;

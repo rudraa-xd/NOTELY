@@ -1,7 +1,10 @@
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 import {
+  extractAttachmentIds,
   IdSchema,
+  MAX_ATTACHMENTS_PER_NOTE,
+  stripAttachmentTokens,
   type FolderRepository,
   type Note,
   type NoteRepository,
@@ -9,7 +12,7 @@ import {
   type TagRepository,
 } from '@/core/contracts';
 import { transaction } from '@/core/db/client';
-import { folders, notes, noteTags, tags } from '@/core/db/schema';
+import { folders, noteAttachments, notes, noteTags, tags } from '@/core/db/schema';
 import type { ServiceContext } from '@/core/db/service-context';
 import { attempt, CodedError, parse } from '@/core/result';
 
@@ -36,7 +39,14 @@ const TagName = z.string().trim().min(1).max(40);
 
 const likePattern = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
-export function createNoteRepository({ conn, orm, time, newId }: ServiceContext): NoteRepository {
+export interface NoteRepositoryHooks {
+  onAttachmentsDeleted?: (ids: string[]) => void;
+}
+
+export function createNoteRepository(
+  { conn, orm, time, newId }: ServiceContext,
+  hooks?: NoteRepositoryHooks,
+): NoteRepository {
   function find(id: string): Note {
     const row = orm
       .select()
@@ -71,7 +81,7 @@ export function createNoteRepository({ conn, orm, time, newId }: ServiceContext)
         .values(unique.map((tagId) => ({ noteId, tagId })))
         .run();
   }
-  function query(where: SQL | undefined, max: number, offset = 0): NoteSummary[] {
+  function query(where: SQL | undefined, max: number, offset = 0, filterNeedle?: string): NoteSummary[] {
     const rows = orm
       .select({
         id: notes.id,
@@ -81,7 +91,7 @@ export function createNoteRepository({ conn, orm, time, newId }: ServiceContext)
         archivedAt: notes.archivedAt,
         createdAt: notes.createdAt,
         updatedAt: notes.updatedAt,
-        preview: sql<string>`substr(${notes.body}, 1, ${sql.raw(String(PREVIEW_CHARS))})`,
+        body: notes.body,
       })
       .from(notes)
       .where(where)
@@ -89,8 +99,23 @@ export function createNoteRepository({ conn, orm, time, newId }: ServiceContext)
       .limit(max)
       .offset(offset)
       .all();
-    const tagMap = tagIdsFor(rows.map((r) => r.id));
-    return rows.map((r) => ({ ...r, tagIds: tagMap.get(r.id) ?? [] }));
+
+    const filtered = filterNeedle
+      ? rows.filter((r) => {
+          const n = filterNeedle.toLocaleLowerCase();
+          return (
+            r.title.toLocaleLowerCase().includes(n) ||
+            stripAttachmentTokens(r.body).toLocaleLowerCase().includes(n)
+          );
+        })
+      : rows;
+
+    const tagMap = tagIdsFor(filtered.map((r) => r.id));
+    return filtered.map(({ body, ...rest }) => ({
+      ...rest,
+      preview: stripAttachmentTokens(body).slice(0, PREVIEW_CHARS),
+      tagIds: tagMap.get(rest.id) ?? [],
+    }));
   }
   const matches = (text: string): SQL | undefined => {
     const t = text.trim();
@@ -103,6 +128,9 @@ export function createNoteRepository({ conn, orm, time, newId }: ServiceContext)
     create: (input) =>
       attempt(() => {
         const i = parse(NoteInputSchema, input);
+        if (i.body && extractAttachmentIds(i.body).length > 0) {
+          throw new CodedError('VALIDATION_FAILED');
+        }
         const now = time.now();
         const id = newId();
         transaction(conn, () => {
@@ -125,7 +153,32 @@ export function createNoteRepository({ conn, orm, time, newId }: ServiceContext)
       attempt(() => {
         find(id);
         const { tagIds, ...columns } = parse(NoteInputSchema, patch);
+        let removedAttachmentIds: string[] = [];
+
         transaction(conn, () => {
+          if (columns.body !== undefined) {
+            const refs = extractAttachmentIds(columns.body);
+            if (refs.length > MAX_ATTACHMENTS_PER_NOTE) throw new CodedError('VALIDATION_FAILED');
+            const owned = orm
+              .select({ id: noteAttachments.id })
+              .from(noteAttachments)
+              .where(eq(noteAttachments.noteId, id))
+              .all()
+              .map((r) => r.id);
+            const ownedSet = new Set(owned);
+            const seen = new Set<string>();
+            for (const ref of refs) {
+              if (seen.has(ref) || !ownedSet.has(ref)) throw new CodedError('VALIDATION_FAILED');
+              seen.add(ref);
+            }
+            removedAttachmentIds = owned.filter((attId) => !seen.has(attId));
+            if (removedAttachmentIds.length) {
+              orm
+                .delete(noteAttachments)
+                .where(and(eq(noteAttachments.noteId, id), inArray(noteAttachments.id, removedAttachmentIds)))
+                .run();
+            }
+          }
           orm
             .update(notes)
             .set({ ...columns, updatedAt: time.now() })
@@ -133,12 +186,15 @@ export function createNoteRepository({ conn, orm, time, newId }: ServiceContext)
             .run();
           if (tagIds) replaceTags(id, tagIds);
         });
+
+        if (removedAttachmentIds.length) hooks?.onAttachmentsDeleted?.(removedAttachmentIds);
         return find(id);
       }),
     get: (id) => attempt(() => find(id)),
     list: (q) =>
       attempt(() => {
         const f = parse(NoteQuerySchema, q);
+        const needle = f.text?.trim() || undefined;
         return query(
           and(
             f.archived ? isNotNull(notes.archivedAt) : isNull(notes.archivedAt),
@@ -153,21 +209,26 @@ export function createNoteRepository({ conn, orm, time, newId }: ServiceContext)
                   orm.select({ id: noteTags.noteId }).from(noteTags).where(eq(noteTags.tagId, f.tagId)),
                 )
               : undefined,
-            f.text ? matches(f.text) : undefined,
+            needle ? matches(needle) : undefined,
           ),
           f.limit ?? DEFAULT_LIMIT,
           f.offset,
+          needle,
         );
       }),
     search: (text, opts) =>
       attempt(() => {
-        const where = matches(parse(z.string().max(500), text));
+        const trimmed = parse(z.string().max(500), text).trim();
+        const where = matches(trimmed);
         if (!where) return [];
         const max = parse(limit, opts?.limit ?? DEFAULT_LIMIT);
         // PRD FR-3: archived notes are found too, but never push an active one out of the list.
-        const active = query(and(isNull(notes.archivedAt), where), max);
+        const active = query(and(isNull(notes.archivedAt), where), max, 0, trimmed);
         if (active.length === max) return active;
-        return [...active, ...query(and(isNotNull(notes.archivedAt), where), max - active.length)];
+        return [
+          ...active,
+          ...query(and(isNotNull(notes.archivedAt), where), max - active.length, 0, trimmed),
+        ];
       }),
     // Pinning and archiving are not edits, so `updatedAt` keeps its place in the list.
     setPinned: (id, isPinned) =>
@@ -188,7 +249,14 @@ export function createNoteRepository({ conn, orm, time, newId }: ServiceContext)
     delete: (id) =>
       attempt(() => {
         find(id);
+        const attIds = orm
+          .select({ id: noteAttachments.id })
+          .from(noteAttachments)
+          .where(eq(noteAttachments.noteId, id))
+          .all()
+          .map((r) => r.id);
         orm.delete(notes).where(eq(notes.id, id)).run();
+        if (attIds.length) hooks?.onAttachmentsDeleted?.(attIds);
       }),
   };
 }

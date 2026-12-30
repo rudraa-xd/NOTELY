@@ -18,6 +18,10 @@ export const BACKUP_TABLE_REGISTRY: readonly (ExportedTable | DeviceOnlyTable)[]
   exported('folders', 'id name created_at updated_at'),
   exported('tags', 'id name created_at'),
   exported('notes', 'id folder_id title body is_pinned archived_at created_at updated_at'),
+  exported(
+    'note_attachments',
+    'id note_id kind mime_type file_name byte_size sha256 stream_header_b64 width height created_at',
+  ),
   exported('note_tags', 'note_id tag_id', 'note_id tag_id'),
   exported('tasks', 'id title details priority due_date completed_at completed_date created_at updated_at'),
   exported('habits', 'id name description start_date archived_on created_at updated_at'),
